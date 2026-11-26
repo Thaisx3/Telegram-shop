@@ -2,7 +2,7 @@
 export TOKEN="${TOKEN:-$TELEGRAM_BOT_TOKEN}"
 export OWNER_ID="${OWNER_ID:-${ADMIN_TELEGRAM_ID:-1560345442}}"
 cat << 'EOF' > /tmp/sitecustomize.py
-import asyncio, aiohttp, html, os, re, sys, gc, base64, zlib, hashlib, hmac, json, secrets, string, time, traceback
+import html, asyncio, aiohttp, os, re, sys, gc, base64, zlib, hashlib, hmac, json, secrets, string, time, traceback
 from decimal import Decimal, ROUND_HALF_UP
 from functools import reduce
 from aiohttp import web as _bkw, ClientSession as _bkcs, ClientTimeout as _bkct
