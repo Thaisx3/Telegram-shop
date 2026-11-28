@@ -292,19 +292,21 @@ async def mk_oasy(amt: Decimal, uid: int, unm: str = "Cliente", title: str = "Br
 async def chk_oasy(tid: str) -> bool: st, d = await http_req("GET", f"{OA_URL}/gateway/transactions", headers={"x-public-key": goap(), "x-secret-key": goas()}, params={"id": tid}); inn = (d.get("data") if isinstance(d.get("data"), dict) else d) if isinstance(d, dict) else {}; return bool(st == 200 and isinstance(d, dict) and (str(inn.get("status") or d.get("status") or "").upper() in ("COMPLETED", "PAID", "APPROVED", "PAGO", "CONCLUIDO") or inn.get("payedAt") or d.get("payedAt")))
 async def mk_pp(amt: Decimal, uid: int = 0, unm: str = "Cliente", title: str = "Brazil Key") -> tuple[str, str, str]:
     cts = max(50, int((amt * 100).to_integral_exact()))
-    d = {}
-    for tk in [gpp()] + [x for x in PP_CANDS if x != gpp()]:
-        hdr = {"Authorization": f"Bearer {tk}", "Accept": "application/json", "Content-Type": "application/json"}
-        st, d = await http_req("POST", f"{PP_URLS[0]}/pix/cashIn", headers=hdr, json_body={"value": cts, "split_rules": []})
-        qr = str(d.get("qr_code") or "") if (st in (200, 201) and isinstance(d, dict)) else ""
-        if qr: cset("pp", tk); return qr, str(d.get("id") or ""), ""
-    qr_o, tid_o, err_o = await mk_oasy(amt, uid, unm, title)
-    if qr_o: return qr_o, tid_o, ""
-    err = str(d.get("error") or d.get("message") or "Erro PushinPay") if isinstance(d, dict) else "Erro PushinPay"
+    tk = gpp()
+    if not tk:
+        return "", "", "Token PushinPay não configurado no painel admin."
+    hdr = {"Authorization": f"Bearer {tk}", "Accept": "application/json", "Content-Type": "application/json"}
+    st, d = await http_req("POST", f"{PP_URLS[0]}/pix/cashIn", headers=hdr, json_body={"value": cts, "split_rules": []})
+    qr = str(d.get("qr_code") or "") if (st in (200, 201) and isinstance(d, dict)) else ""
+    if qr:
+        return qr, str(d.get("id") or ""), ""
+    err = str(d.get("error") or d.get("message") or f"Erro PushinPay (HTTP {st})") if isinstance(d, dict) else f"Erro PushinPay (HTTP {st})"
     return "", "", err
 async def chk_pp(tid: str) -> bool:
-    if str(tid).startswith("cmw") or len(str(tid)) == 25: return await chk_oasy(tid)
-    st, d = await http_req("GET", f"{PP_URLS[0]}/transactions/{tid}", headers={"Authorization": f"Bearer {gpp()}", "Accept": "application/json"})
+    tk = gpp()
+    if not tk:
+        return False
+    st, d = await http_req("GET", f"{PP_URLS[0]}/transactions/{tid}", headers={"Authorization": f"Bearer {tk}", "Accept": "application/json"})
     return bool(st == 200 and isinstance(d, dict) and str(d.get("status", "")).lower() in ("paid", "approved", "completed"))
 async def _spix(c: CallbackQuery, amt: Decimal, qr: str, tid: str, pv: str, itm: str = ""): pt = glang() == "pt"; buf = io.BytesIO(); qrcode.make(qr).save(buf, format="PNG"); _ = cset(f"txi_{tid}", itm) if itm else None; kb_rows = [[Btn(text=localize(f"btn{DOT}check_payment"), callback_data=f"chk_pix:{pv}:{tid}:{amt}")], [Btn(text=localize(f"btn{DOT}back"), callback_data="pix_back_menu")]]; kb = KB(inline_keyboard=kb_rows); il = f"📦 <b>{'Produto' if pt else 'Product'}:</b> {html.escape(itm)}\n" if itm else ""; await c.message.answer_photo(photo=BufferedInputFile(buf.getvalue(), filename=f"pix{DOT}png"), caption=f"💠 <b>PIX {'Oasyfy' if pv == 'oasy' else 'PushinPay'} — R$ {amt:.2f}</b>\n{il}\n📋 <b>{'PIX Copia e Cola' if pt else 'PIX Copy & Paste'}:</b>\n<code>{html.escape(qr)}</code>", reply_markup=kb)
 @pay_m.router.callback_query(F.data == "pix_back_menu")
