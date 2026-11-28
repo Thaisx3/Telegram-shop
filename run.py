@@ -1,3 +1,4 @@
+import sitecustomize
 import asyncio, html, io, logging, os, re, sqlite3, sys, time
 from decimal import Decimal, ROUND_HALF_UP
 import aiohttp, qrcode
@@ -296,8 +297,9 @@ async def _spix(c: CallbackQuery, amt: Decimal, qr: str, tid: str, pv: str, itm:
 async def _cpix_back(c: CallbackQuery, state: FSMContext): await state.clear(); await _safe(c.message.delete()); await c.message.answer(localize(f"menu{DOT}title"), reply_markup=_pmm(role=1023, helper=EnvKeys.HELPER_ID)); await c.answer()
 @pay_m.router.callback_query(F.data.in_({"pay_oasyfy", "pay_pushinpay"}))
 async def _cpay(c: CallbackQuery, state: FSMContext): pt = glang() == "pt"; st = await state.get_data(); amt = Decimal(str(st.get("amount") or "10.00")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP); await c.answer("⏳ Gerando PIX..." if pt else "⏳ Generating PIX..."); is_oa = (c.data == "pay_oasyfy"); r1 = await (mk_oasy(amt, c.from_user.id, c.from_user.full_name or "Cliente") if is_oa else mk_pp(amt)); p1 = "oasy" if is_oa else "pp"; r2 = r1; p2 = p1; await (_spix(c, amt, r2[0], r2[1], p2) if r2[0] else c.message.answer(f"⚠️ <b>{'Erro PIX' if pt else 'PIX Error'}:</b> <code>{html.escape(str(r1[2]))}</code>", reply_markup=_ppay()))
-    @pay_m.router.callback_query(F.data.startswith("pix_item:"))
-async def _cpixi(c: CallbackQuery, state: FSMContext): pt = glang() == "pt"; st = await state.get_data() if state else {}; pfx = c.data.split(":", 1)[1] if ":" in c.data else ""; csrf = str(st.get("csrf_item") or st.get("item_name") or ""); items = await _dbg(); t = next((x for x in items if (csrf and x[1] == csrf) or (pfx and (x[1] == pfx or x[1].startswith(pfx)))), None); await c.answer("⏳ Gerando PIX..." if pt else "⏳ Generating PIX..."); oa = pon("oasy"); r1 = (await (mk_oasy(t[2], c.from_user.id, c.from_user.full_name or "Cliente", t[1]) if oa else mk_pp(t[2]))) if t else ("", "", "Item inválido"); r2 = r1; pv = "oasy" if oa else "pp"; await (_spix(c, t[2], r2[0], r2[1], pv, t[1]) if r2[0] else c.message.answer(f"⚠️ <b>{'Erro PIX' if pt else 'PIX Error'}:</b> <code>{html.escape(str(r1[2]))}</code>"))router.callback_query(F.data.startswith("chk_pix:"))
+@pay_m.router.callback_query(F.data.startswith("pix_item:"))
+async def _cpixi(c: CallbackQuery, state: FSMContext): pt = glang() == "pt"; st = await state.get_data() if state else {}; pfx = c.data.split(":", 1)[1] if ":" in c.data else ""; csrf = str(st.get("csrf_item") or st.get("item_name") or ""); items = await _dbg(); t = next((x for x in items if (csrf and x[1] == csrf) or (pfx and (x[1] == pfx or x[1].startswith(pfx)))), None); await c.answer("⏳ Gerando PIX..." if pt else "⏳ Generating PIX..."); oa = pon("oasy"); r1 = (await (mk_oasy(t[2], c.from_user.id, c.from_user.full_name or "Cliente", t[1]) if oa else mk_pp(t[2]))) if t else ("", "", "Item inválido"); r2 = r1; pv = "oasy" if oa else "pp"; await (_spix(c, t[2], r2[0], r2[1], pv, t[1]) if r2[0] else c.message.answer(f"⚠️ <b>{'Erro PIX' if pt else 'PIX Error'}:</b> <code>{html.escape(str(r1[2]))}</code>"))
+@pay_m.router.callback_query(F.data.startswith("chk_pix:"))
 async def _cchk(c: CallbackQuery, state: FSMContext):
     pt = glang() == "pt"; _, pv, tid, ams = c.data.split(":", 3); paid = await (chk_oasy(tid) if pv == "oasy" else chk_pp(tid))
     if not paid:
