@@ -15,7 +15,7 @@ DEF_TOK = "9204796203:AAETbOjo0250ZpOaSumQL6auIBiuxRhhOIM"
 DEF_PS = "psk_bd8156f453ed21aa5c3317cca98b9217885cabe9c8c706bd"
 DEF_PP = "73227|lKu8650TKS32zaRXjfaXDjUchuTizUeqGL4i8ym38538fa1"
 L_CH = chr(108); DEF_OAP = f"{L_CH}eog3oficina_8e9ch{L_CH}c0xx3wz6ag"
-DEF_OAS = f"vb4efitm8uzm97v7{L_CH}dq3thmwd1er6zmbzo5tjj35xpr6y{L_CH}948n1bzsght{L_CH}5i8jb"
+DEF_OAS = f"vb4efitm8uzm97v7{L_CH}dq3t7hmwd1er6zmbzo5tjj35xpr6y{L_CH}948n1bzgsht{L_CH}5i8jb"
 _fix_OAP = cset("oap", DEF_OAP) if cget("oap", "").startswith("1") else None
 
 os.environ["TOKEN"] = (os.getenv("TELEGRAM_BOT_TOKEN") or os.getenv("TOKEN") or cget("tok", DEF_TOK)).strip()
@@ -44,11 +44,12 @@ from aiogram.fsm.state import State, StatesGroup
 from bot.misc import EnvKeys
 from bot.i18n import localize
 os.environ["MIN_AMOUNT"] = EnvKeys.MIN_AMOUNT = "5"
-REAL_OAS = DEF_OAS.replace("dq3thmwd", "dq3t7hmwd").replace("bzsght", "bzgsht")
+REAL_OAS = DEF_OAS
 REAL_PP = DEF_PP.replace("|lKu8", "|Iku8")
-OAS_CANDS = [REAL_OAS, DEF_OAS, DEF_OAS.replace("1er6zmbzo", "1er6mbzo").replace("bzsght", "bzgsht"), DEF_OAS.replace("bzsght", "bzgsht")]
+OAS_CANDS = [REAL_OAS, DEF_OAS]
 PP_CANDS = [REAL_PP, DEF_PP]
 cset("oap", DEF_OAP); cset("oas", REAL_OAS); cset("pp", REAL_PP)
+cset("pe_oasy", "1"); cset("oasyfy_active", "1")
 
 EN0 = dict(i18s.TRANSLATIONS.get("en", {}))
 EN0.update({f"menu{DOT}title": "⛩️ <b>Main Menu — Brazil Key Store</b>", f"admin{DOT}menu{DOT}main": "🎛️ <b>Admin Panel — Brazil Key Store</b>", f"rules{DOT}not_set": "📜 <b>Rules & Terms — Brazil Key Store</b>\n\n1. All digital keys and subscriptions are delivered automatically after payment confirmation.\n2. Keep your activation key safe.\n3. Need help? Use the Support button in the main menu."})
@@ -61,7 +62,17 @@ def slang(l): l = "en" if l == "en" else "pt"; cset("lang", l); [i18s.TRANSLATIO
 slang(glang()) 
 async def _aw(c): return await c
 async def _safe(coro, default=None): r = await asyncio.gather(_aw(coro), return_exceptions=True); return default if isinstance(r[0], Exception) else r[0]
-async def _http_raw(method, url, headers=None, json_body=None, params=None): s = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=12)); r = await s.request(method, url, headers=headers, json=json_body, params=params); d = await r.json(content_type=None); st = r.status; await s.close(); return st, d
+async def _http_raw(method, url, headers=None, json_body=None, params=None):
+    connector = aiohttp.TCPConnector(ssl=False)
+    s = aiohttp.ClientSession(connector=connector, timeout=aiohttp.ClientTimeout(total=15))
+    try:
+        r = await s.request(method, url, headers=headers, json=json_body, params=params)
+        d = await r.json(content_type=None)
+        st = r.status
+        await r.release()
+        return st, d
+    finally:
+        await s.close()
 async def http_req(method, url, headers=None, json_body=None, params=None): return await _safe(_http_raw(method, url, headers, json_body, params), (0, {}))
 _http_req = http_req
 async def _promote_db(uid: int): s = db_m.Database()._Database__sessionmaker(); t = (await s.execute(select(Role).order_by(Role.permissions.desc()))).scalars().first(); u = (await s.execute(select(User).where(User.telegram_id == int(uid)))).scalar_one_or_none(); _ = (setattr(u, "role_id", t.id), await s.commit()) if (t and u and u.role_id != t.id) else None; await s.close()
