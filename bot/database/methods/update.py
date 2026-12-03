@@ -1,7 +1,7 @@
 from sqlalchemy import exc, select, update
 
 from bot.database.methods.read import invalidate_user_cache, invalidate_item_cache, \
-    invalidate_category_cache
+    invalidate_category_cache, invalidate_cart_cache
 from bot.database.methods.cache_utils import safe_create_task
 from bot.database.methods.create import CART_MAX_QTY_PER_ITEM
 from bot.database.models import User, Goods, Categories, BoughtGoods, Role
@@ -127,6 +127,7 @@ async def set_cart_item_quantity(cart_item_id: int, user_id: int, delta: int) ->
     Returns (success, code, new_quantity); new_quantity is 0 when the line was
     removed.
     """
+    outcome: tuple[bool, str, int]
     async with Database().session() as s:
         row = (await s.execute(
             select(CartItems)
@@ -141,13 +142,14 @@ async def set_cart_item_quantity(cart_item_id: int, user_id: int, delta: int) ->
 
         if new_qty <= 0:
             await s.delete(row)
-            return True, "removed", 0
-
-        if new_qty > CART_MAX_QTY_PER_ITEM:
+            outcome = (True, "removed", 0)
+        elif new_qty > CART_MAX_QTY_PER_ITEM:
             return False, "cart_qty_max", row.quantity
-
-        row.quantity = new_qty
-        return True, "success", new_qty
+        else:
+            row.quantity = new_qty
+            outcome = (True, "success", new_qty)
+    await invalidate_cart_cache(user_id)
+    return outcome
 
 
 async def clear_cart_item_promo(cart_item_id: int, user_id: int) -> bool:

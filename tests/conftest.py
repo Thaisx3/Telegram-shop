@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import NullPool
 
 
 class FakeCacheManager:
@@ -78,8 +78,8 @@ class FakeFSMContext:
 
 
 @pytest.fixture(scope="session", autouse=True)
-def setup_test_database():
-    """Replace Database singleton with async SQLite in-memory engine for all tests."""
+def setup_test_database(tmp_path_factory):
+    """Replace Database singleton with async SQLite engine for all tests."""
     from bot.database.main import Database
 
     # Reset singleton
@@ -87,13 +87,15 @@ def setup_test_database():
 
     # Save original init
     original_init = Database.__init__
+    test_db_file = tmp_path_factory.mktemp("db") / "test_shop.db"
+    test_db_url = f"sqlite+aiosqlite:///{test_db_file.as_posix()}"
 
     def test_init(self):
         self.__dict__['_Database__engine'] = create_async_engine(
-            "sqlite+aiosqlite:///:memory:",
+            test_db_url,
             echo=False,
             connect_args={"check_same_thread": False},
-            poolclass=StaticPool,
+            poolclass=NullPool,
         )
         self.__dict__['_Database__SessionLocal'] = async_sessionmaker(
             bind=self.__dict__['_Database__engine'],
@@ -113,11 +115,13 @@ def setup_test_database():
             await conn.run_sync(Database.BASE.metadata.create_all)
         from bot.database.models.main import Role
         await Role.insert_roles()
+        await db.engine.dispose()
 
     asyncio.run(_setup())
 
     yield
 
+    asyncio.run(db.engine.dispose())
     Database.__init__ = original_init
     Database.reset_instance()
 

@@ -140,7 +140,12 @@ async def statistics_callback_handler(call: CallbackQuery):
         system_balance, all_topups = dash['users_balance'], dash['all_operations']
         categories = dash['categories']
     else:
-        # Redis is off — no cache to populate, so fall back to individual reads.
+        # Redis is off — no cache to populate, so fall back to bounded concurrent reads.
+        _sem = asyncio.Semaphore(2)
+        async def _bounded(fn, *args):
+            async with _sem:
+                return await fn(*args)
+
         (
             roles,
             today_users, today_orders, today_topups, today_sold_count,
@@ -148,22 +153,22 @@ async def statistics_callback_handler(call: CallbackQuery):
             unique_buyers, avg_order, sold_count, blocked_count,
             system_balance, all_topups, categories,
         ) = await asyncio.gather(
-            get_roles_with_user_counts(),
-            select_today_users(today_str),
-            select_today_orders(today_str),
-            select_today_operations(today_str),
-            select_today_orders_count(today_str),
-            get_user_count(),
-            select_all_orders(),
-            select_count_items(),
-            select_count_goods(),
-            select_unique_buyers(),
-            select_avg_order(),
-            select_count_bought_items(),
-            select_blocked_users_count(),
-            select_users_balance(),
-            select_all_operations(),
-            select_count_categories(),
+            _bounded(get_roles_with_user_counts),
+            _bounded(select_today_users, today_str),
+            _bounded(select_today_orders, today_str),
+            _bounded(select_today_operations, today_str),
+            _bounded(select_today_orders_count, today_str),
+            _bounded(get_user_count),
+            _bounded(select_all_orders),
+            _bounded(select_count_items),
+            _bounded(select_count_goods),
+            _bounded(select_unique_buyers),
+            _bounded(select_avg_order),
+            _bounded(select_count_bought_items),
+            _bounded(select_blocked_users_count),
+            _bounded(select_users_balance),
+            _bounded(select_all_operations),
+            _bounded(select_count_categories),
         )
 
     text = localize(

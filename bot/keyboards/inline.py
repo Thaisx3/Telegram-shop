@@ -1,3 +1,5 @@
+import os
+import sys
 from typing import Callable, Iterable, Tuple
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
@@ -6,22 +8,37 @@ from bot.database.models import Permission
 from bot.misc import LazyPaginator # noqa: F401
 
 
-def main_menu(role: int, channel: str | None = None, helper: str | None = None) -> InlineKeyboardMarkup:
+def main_menu(role: int = 1, channel: str | None = None, helper: str | None = None, *a, **kw) -> InlineKeyboardMarkup:
     """
-    Main menu.
+    Main menu with styled buttons:
+    - Loja: Green background (style="success")
+    - Saldo: Blue background (style="primary")
+    - Suporte: Red background (style="danger")
     """
-    kb = InlineKeyboardBuilder()
-    kb.button(text=localize("btn.shop"), callback_data="shop")
-    kb.button(text=localize("btn.rules"), callback_data="rules")
-    kb.button(text=localize("btn.profile"), callback_data="profile")
-    if helper:
-        kb.button(text=localize("btn.support"), url=f"tg://user?id={helper}")
-    if channel:
-        kb.button(text=localize("btn.channel"), url=f"https://t.me/{channel.lstrip('@')}")
-    if Permission.has_any_admin_perm(role):
-        kb.button(text=localize("btn.admin_menu"), callback_data="console")
-    kb.adjust(2)
-    return kb.as_markup()
+    btn_loja = InlineKeyboardButton(text=localize("btn.shop") or "🛍️ Loja", callback_data="shop", style="success")
+    btn_saldo = InlineKeyboardButton(text="💰 Saldo", callback_data="replenish_balance", style="primary")
+    btn_perfil = InlineKeyboardButton(text=localize("btn.profile") or "👤 Meu Perfil", callback_data="profile")
+    btn_regras = InlineKeyboardButton(text=localize("btn.rules") or "📜 Regras", callback_data="rules")
+    btn_suporte = InlineKeyboardButton(text=localize("btn.support") or "🆘 Suporte", url="https://t.me/Unkiorra_bot", style="danger")
+    ch_url = channel if (channel and str(channel).startswith("http")) else ("https://t.me/" + str(channel).lstrip("@") if channel else "https://t.me/noticiasbrazilkey")
+    btn_canal = InlineKeyboardButton(text=localize("btn.channel") or "📢 Canal", url=ch_url)
+    m = sys.modules.get("__main__")
+    site_url = (getattr(m, "cget", lambda *x: "")("site_url", "") if m else "") or os.getenv("SITE_URL") or "https://successfully-kai-baker-faster.trycloudflare.com"
+    btn_site = InlineKeyboardButton(text="🌐 Acessar Loja Web", url=site_url)
+    btn_sms = InlineKeyboardButton(text="📱 SMS Number", url="https://t.me/BrazilSmSOfficialBot")
+    
+    rows = [
+        [btn_loja, btn_saldo],
+        [btn_site, btn_sms],
+        [btn_perfil, btn_regras],
+        [btn_suporte, btn_canal]
+    ]
+    if Permission.has_any_admin_perm(role) or (role and role > 1):
+        rows.append([InlineKeyboardButton(text=localize("btn.admin_menu") or "⚙️ Painel Admin", callback_data="console")])
+    rows.append([InlineKeyboardButton(text="🌐 Idioma: 🇧🇷 PT-BR | 🇺🇸 EN-US", callback_data="lang_sel")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+_orig_main_menu = main_menu
 
 
 def profile_keyboard(referral_percent: int, user_items: int = 0, cart_count: int = 0) -> InlineKeyboardMarkup:
@@ -29,7 +46,7 @@ def profile_keyboard(referral_percent: int, user_items: int = 0, cart_count: int
     Profile keyboard with cart, history, subscriptions.
     """
     kb = InlineKeyboardBuilder()
-    kb.button(text=localize("btn.replenish"), callback_data="replenish_balance")
+    # O botão de recarga (Saldo) foi movido para o menu principal
     if referral_percent != 0:
         kb.button(text=localize("btn.referral"), callback_data="referral_system")
     if user_items != 0:

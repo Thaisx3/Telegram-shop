@@ -1,5 +1,8 @@
 import asyncio
+import copy
+import fnmatch
 import json
+import time
 from typing import Iterable, Optional, Any
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
@@ -301,11 +304,61 @@ def cache_result(
     return decorator
 
 
-# Singleton for cache manager
-_cache_manager: Optional[CacheManager] = None
+class MemoryCacheManager:
+    """High-performance in-memory cache manager fallback with TTL support when Redis is disabled."""
+    def __init__(self):
+        self._cache: dict[str, tuple[Any, float]] = {}
+        self.hits = 0
+        self.misses = 0
+
+    async def get(self, key: str, deserialize: bool = True) -> Optional[Any]:
+        entry = self._cache.get(key)
+        if entry is None:
+            self.misses += 1
+            return None
+        val, expire_at = entry
+        if expire_at > 0 and time.time() > expire_at:
+            self._cache.pop(key, None)
+            self.misses += 1
+            return None
+        self.hits += 1
+        return copy.deepcopy(val)
+
+    async def set(
+        self,
+        key: str,
+        value: Any,
+        ttl: Optional[int] = None,
+        serialize: bool = True
+    ) -> bool:
+        expire_at = (time.time() + ttl) if ttl else 0
+        self._cache[key] = (copy.deepcopy(value), expire_at)
+        return True
+
+    async def delete(self, key: str) -> bool:
+        self._cache.pop(key, None)
+        return True
+
+    async def delete_many(self, keys: Iterable[str]) -> bool:
+        for k in keys:
+            self._cache.pop(k, None)
+        return True
+
+    async def invalidate_pattern(self, pattern: str) -> int:
+        keys_to_del = [k for k in list(self._cache.keys()) if fnmatch.fnmatch(k, pattern)]
+        for k in keys_to_del:
+            self._cache.pop(k, None)
+        return len(keys_to_del)
+
+    async def check_health(self) -> bool:
+        return True
 
 
-def get_cache_manager() -> Optional[CacheManager]:
+# Singleton for cache manager (defaults to fast in-memory cache if Redis is not enabled)
+_cache_manager: Optional[Any] = MemoryCacheManager()
+
+
+def get_cache_manager() -> Optional[Any]:
     """get singleton instance cache manager"""
     return _cache_manager
 

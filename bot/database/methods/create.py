@@ -8,7 +8,7 @@ from bot.database.models import User, ItemValues, Goods, Categories, Payments, R
 from bot.database.models.main import PromoCodes, CartItems, Reviews, StockSubscriptions, promo_scope_for
 from bot.database import Database
 from bot.database.methods.cache_utils import safe_create_task
-from bot.database.methods.read import invalidate_stats_cache, invalidate_item_cache, invalidate_category_cache
+from bot.database.methods.read import invalidate_stats_cache, invalidate_item_cache, invalidate_category_cache, invalidate_cart_cache
 
 # Cart limits: distinct positions per cart, and units of any one position.
 CART_MAX_ITEMS = 10
@@ -296,13 +296,16 @@ async def add_to_cart(user_id: int, item_name: str, promo_code: str = None, quan
         return False, "invalid_quantity"
 
     try:
-        return await _add_to_cart_once(user_id, item_name, promo_code, quantity)
+        ok, msg = await _add_to_cart_once(user_id, item_name, promo_code, quantity)
     except IntegrityError:
         # Lost the uq_cart_item_per_user race against a concurrent add. Retry once: this attempt finds the row the winner inserted and increments it.
         try:
-            return await _add_to_cart_once(user_id, item_name, promo_code, quantity)
+            ok, msg = await _add_to_cart_once(user_id, item_name, promo_code, quantity)
         except IntegrityError:
             return False, "cart_conflict"
+    if ok:
+        await invalidate_cart_cache(user_id)
+    return ok, msg
 
 
 async def subscribe_to_stock(user_id: int, item_name: str) -> tuple[bool, str]:

@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Brazil Key Store — Catálogo Oficial & E-Commerce</title>
+  <meta name="description" content="Assinaturas oficiais, contas premium, IAs e ferramentas digitais com entrega automática imediata.">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#090d16">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Brazil Key Store">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              dark: '#090d16',
+              card: '#131b2e',
+              border: '#1f293d'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .glass { background: rgba(19, 27, 46, 0.85); backdrop-filter: blur(12px); }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #1f293d; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #10b981; }
+  </style>
+</head>
+<body class="bg-[#090d16] text-slate-100 min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-40 glass border-b border-brand-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <i class="fa-solid fa-key text-white text-lg"></i>
+        </div>
+        <div>
+          <span class="font-extrabold text-lg tracking-tight bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">Brazil Key</span>
+          <span class="text-xs block text-slate-400 font-medium -mt-1">Loja Oficial Digital</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a href="https://t.me/BrazilKeyStoreBot" target="_blank" class="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 text-xs font-semibold transition">
+          <i class="fa-brands fa-telegram text-sm"></i> Abrir no Telegram
+        </a>
+        <a href="https://t.me/Unkiorra_bot" target="_blank" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 hover:bg-rose-500/20 text-xs font-semibold transition">
+          <i class="fa-solid fa-headset"></i> Suporte
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO SECTION -->
+  <section class="relative overflow-hidden pt-8 pb-6 px-4 max-w-7xl mx-auto w-full">
+    <div class="text-center max-w-3xl mx-auto space-y-3">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold animate-pulse">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Catálogo Conectado em Tempo Real
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+        Assinaturas, IAs & Ferramentas Digitais
+      </h1>
+      <p class="text-slate-400 text-sm sm:text-base">
+        Entrega automática imediata via PIX e Binance Pay com garantia e suporte 24/7.
+      </p>
+
+      <!-- BARRA DE PESQUISA -->
+      <div class="pt-2 max-w-xl mx-auto relative">
+        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+        <input type="text" id="searchInput" placeholder="Buscar Canva, ChatGPT, Figma, Notion, VPN..." 
+          class="w-full pl-11 pr-4 py-3 rounded-xl bg-brand-card border border-brand-border text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition shadow-inner text-base">
+      </div>
+
+      <!-- CHIPS DE CATEGORIAS -->
+      <div class="flex items-center justify-center gap-2 flex-wrap pt-2" id="categoryChips">
+        <button onclick="filterCategory('ALL', this)" class="cat-chip active px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-white transition">Todos</button>
+        <button onclick="filterCategory('Inteligência Artificial', this)" class="cat-chip px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-card border border-brand-border text-slate-300 hover:border-emerald-500/50 transition">Inteligência Artificial</button>
+        <button onclick="filterCategory('Design & Vídeo', this)" class="cat-chip px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-card border border-brand-border text-slate-300 hover:border-emerald-500/50 transition">Design & Vídeo</button>
+        <button onclick="filterCategory('Produtividade', this)" class="cat-chip px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-card border border-brand-border text-slate-300 hover:border-emerald-500/50 transition">Produtividade</button>
+        <button onclick="filterCategory('VPN & Privacidade', this)" class="cat-chip px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-card border border-brand-border text-slate-300 hover:border-emerald-500/50 transition">VPN & Privacidade</button>
+        <button onclick="filterCategory('Streaming & Áudio', this)" class="cat-chip px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-card border border-brand-border text-slate-300 hover:border-emerald-500/50 transition">Streaming & Áudio</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GRID DE PRODUTOS -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex-1 w-full">
+    <div id="loading" class="text-center py-16">
+      <i class="fa-solid fa-circle-notch fa-spin text-3xl text-emerald-400 mb-3"></i>
+      <p class="text-sm text-slate-400">Carregando catálogo oficial...</p>
+    </div>
+
+    <div id="productsGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      <!-- Injetado dinamicamente via JavaScript -->
+    </div>
+
+    <div id="noResults" class="hidden text-center py-16">
+      <i class="fa-regular fa-folder-open text-4xl text-slate-600 mb-3"></i>
+      <p class="text-slate-400 font-medium">Nenhum produto encontrado para sua busca.</p>
+    </div>
+  </main>
+
+  <!-- MODAL DE DETALHES -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-brand-card border border-brand-border rounded-2xl max-w-lg w-full p-6 shadow-2xl relative max-h-[90vh] flex flex-col">
+      <button onclick="closeDetailModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="flex items-center gap-2 mb-2">
+        <span id="modalTag" class="px-2.5 py-0.5 rounded text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"></span>
+        <span id="modalStock" class="text-xs font-medium text-slate-400"></span>
+      </div>
+
+      <h3 id="modalTitle" class="text-xl font-bold text-white mb-2"></h3>
+      <div id="modalPrice" class="text-2xl font-black text-emerald-400 mb-4"></div>
+
+      <div class="flex-1 overflow-y-auto pr-2 space-y-3 mb-6 text-sm text-slate-300 leading-relaxed whitespace-pre-line border-t border-b border-brand-border py-4" id="modalDesc">
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button onclick="startPixCheckout()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 font-bold text-white shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition text-sm">
+          <i class="fa-solid fa-bolt"></i> Pagar com PIX
+        </button>
+        <a id="modalTgLink" href="https://t.me/BrazilKeyStoreBot" target="_blank" class="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 font-semibold text-slate-200 flex items-center justify-center gap-2 transition text-sm">
+          <i class="fa-brands fa-telegram text-base"></i> Abrir no Telegram
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PIX CHECKOUT -->
+  <div id="pixModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-brand-card border border-brand-border rounded-2xl max-w-md w-full p-6 shadow-2xl relative text-center">
+      <button onclick="closePixModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-3 text-emerald-400 text-xl">
+        <i class="fa-solid fa-qrcode"></i>
+      </div>
+
+      <h4 class="text-lg font-bold text-white mb-1">Pagamento via PIX</h4>
+      <p id="pixItemName" class="text-xs text-slate-400 mb-3"></p>
+      <div id="pixAmount" class="text-2xl font-black text-emerald-400 mb-4"></div>
+
+      <!-- QR Code Image -->
+      <div class="bg-white p-3 rounded-xl inline-block mb-4 shadow-inner" id="pixQrContainer">
+        <img id="pixQrImg" src="" alt="QR Code PIX" class="w-44 h-44 mx-auto">
+      </div>
+
+      <!-- Copia e cola -->
+      <div class="relative mb-4">
+        <input type="text" id="pixCodeInput" readonly class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-slate-300 pr-24 select-all">
+        <button onclick="copyPixCode()" id="copyPixBtn" class="absolute right-1 top-1 bottom-1 px-3 bg-emerald-500 hover:bg-emerald-600 rounded text-xs font-bold text-white transition flex items-center gap-1">
+          <i class="fa-regular fa-copy"></i> Copiar
+        </button>
+      </div>
+
+      <div class="flex items-center justify-center gap-2 text-xs text-slate-400 mb-5">
+        <i class="fa-solid fa-circle-notch fa-spin text-emerald-400"></i>
+        <span>Aguardando confirmação bancária...</span>
+      </div>
+
+      <button onclick="closePixModal()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition flex items-center justify-center gap-2">
+        <i class="fa-solid fa-arrow-left"></i> Voltar à Loja
+      </button>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="glass border-t border-brand-border mt-12 py-6">
+    <div class="max-w-7xl mx-auto px-4 text-center space-y-2">
+      <p class="text-xs text-slate-400">
+        © 2026 Brazil Key Store — Todos os direitos reservados.
+      </p>
+      <p class="text-[11px] text-slate-400">
+        Assinaturas e Chaves digitais com entrega imediata via API oficial e atendimento 24/7.
+      </p>
+    </div>
+  </footer>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    let allProducts = [];
+    let activeCategory = 'ALL';
+    let currentItem = null;
+    let checkPixInterval = null;
+
+    // Inicialização Telegram WebApp
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    async function loadCatalog() {
+      try {
+        const res = await fetch('/api/catalog');
+        const data = await res.json();
+        allProducts = data.products || [];
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('productsGrid').classList.remove('hidden');
+        renderProducts();
+      } catch (e) {
+        document.getElementById('loading').innerHTML = '<p class="text-rose-400 text-sm">Falha ao carregar catálogo. Tente novamente.</p>';
+      }
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById('productsGrid');
+      const search = document.getElementById('searchInput').value.toLowerCase().trim();
+      grid.innerHTML = '';
+
+      const filtered = allProducts.filter(p => {
+        const matchCat = (activeCategory === 'ALL') || (p.tag === activeCategory);
+        const matchSearch = p.name.toLowerCase().includes(search) || p.description.toLowerCase().includes(search);
+        return matchCat && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        document.getElementById('noResults').classList.remove('hidden');
+      } else {
+        document.getElementById('noResults').classList.add('hidden');
+      }
+
+      filtered.forEach(p => {
+        const card = document.createElement('div');
+        card.className = "bg-brand-card border border-brand-border hover:border-emerald-500/50 rounded-2xl p-4 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 shadow-lg hover:shadow-emerald-500/5";
+        
+        const stockBadge = p.in_stock 
+          ? `<span class="text-[11px] font-semibold text-emerald-400 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Em estoque</span>`
+          : `<span class="text-[11px] font-semibold text-rose-400 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> Esgotado</span>`;
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">${escapeHtml(p.tag)}</span>
+              ${stockBadge}
+            </div>
+            <h4 class="font-bold text-white text-base mb-1 line-clamp-2 leading-snug">${escapeHtml(p.name)}</h4>
+            <p class="text-xs text-slate-400 line-clamp-2 mb-4">${escapeHtml(p.description)}</p>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between pt-3 border-t border-brand-border mb-3">
+              <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Valor</span>
+              <span class="text-lg font-black text-emerald-400">${p.price_formatted}</span>
+            </div>
+            <button onclick="openDetailModal(${p.id})" class="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-emerald-600 border border-slate-700 hover:border-emerald-500 text-xs font-bold text-slate-200 hover:text-white transition flex items-center justify-center gap-2">
+              <span>Ver Detalhes</span>
+              <i class="fa-solid fa-arrow-right text-[10px]"></i>
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function filterCategory(cat, el) {
+      activeCategory = cat;
+      document.querySelectorAll('.cat-chip').forEach(b => {
+        if ((el && b === el) || b.innerText === cat || (cat === 'ALL' && b.innerText === 'Todos')) {
+          b.className = "cat-chip active px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-white transition";
+        } else {
+          b.className = "cat-chip px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-card border border-brand-border text-slate-300 hover:border-emerald-500/50 transition";
+        }
+      });
+      renderProducts();
+    }
+
+    document.getElementById('searchInput').addEventListener('input', renderProducts);
+
+    function openDetailModal(id) {
+      currentItem = allProducts.find(x => x.id === id);
+      if (!currentItem) return;
+
+      document.getElementById('modalTitle').innerText = currentItem.name;
+      document.getElementById('modalPrice').innerText = currentItem.price_formatted;
+      document.getElementById('modalTag').innerText = currentItem.tag;
+      document.getElementById('modalDesc').innerText = currentItem.description;
+      document.getElementById('modalStock').innerText = currentItem.in_stock ? `🟢 ${currentItem.stock} unidades disponíveis` : `🔴 Esgotado`;
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+    }
+
+    async function startPixCheckout() {
+      if (!currentItem) return;
+      closeDetailModal();
+
+      document.getElementById('pixItemName').innerText = currentItem.name;
+      document.getElementById('pixAmount').innerText = currentItem.price_formatted;
+      document.getElementById('pixModal').classList.remove('hidden');
+      document.getElementById('pixQrImg').src = '';
+      document.getElementById('pixCodeInput').value = 'Gerando cobrança PIX oficial...';
+
+      try {
+        const res = await fetch('/api/checkout/pix', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ item_id: currentItem.id })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          document.getElementById('pixCodeInput').value = data.qr_code;
+          const qrUrl = data.qr_code_image 
+            ? (data.qr_code_image.startsWith('data:') ? data.qr_code_image : `data:image/png;base64,${data.qr_code_image}`)
+            : `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(data.qr_code)}`;
+          document.getElementById('pixQrImg').src = qrUrl;
+
+          try {
+            localStorage.setItem('brazilkey_pending_pix', JSON.stringify({
+              tid: data.transaction_id,
+              token: data.redeem_token,
+              item_name: data.item_name,
+              amount_formatted: data.amount_formatted
+            }));
+          } catch (err) {}
+
+          // Inicia polling seguro com token de resgate
+          if (checkPixInterval) clearInterval(checkPixInterval);
+          checkPixInterval = setInterval(() => checkPixStatus(data.transaction_id, data.redeem_token), 3000);
+        } else {
+          document.getElementById('pixCodeInput').value = data.error || 'Erro ao gerar PIX';
+        }
+      } catch (e) {
+        document.getElementById('pixCodeInput').value = 'Erro de conexão com o gateway.';
+      }
+    }
+
+    function copyDeliveredKey() {
+      const inp = document.getElementById('deliveredKeyInput');
+      if (!inp) return;
+      inp.select();
+      try { navigator.clipboard.writeText(inp.value); } catch (e) { document.execCommand('copy'); }
+      const btn = document.getElementById('copyKeyBtn');
+      if (btn) {
+        btn.innerHTML = '<i class="fa-solid fa-check"></i> Copiado!';
+        setTimeout(() => { btn.innerHTML = '<i class="fa-regular fa-copy"></i> Copiar Chave'; }, 2000);
+      }
+    }
+
+    async function checkPixStatus(tid, token) {
+      try {
+        const res = await fetch(`/api/checkout/check/${encodeURIComponent(tid)}?token=${encodeURIComponent(token || '')}`);
+        const data = await res.json();
+        if (data.ok && data.paid) {
+          clearInterval(checkPixInterval);
+          try {
+            localStorage.setItem('brazilkey_last_order', JSON.stringify({
+              tid, item_name: data.item_name || '', key: data.key || ''
+            }));
+          } catch (err) {}
+
+          const safeKey = escapeHtml(data.key || data.message || 'Pedido em ativação — acione @Unkiorra_bot');
+          document.getElementById('pixModal').innerHTML = `
+            <div class="bg-brand-card border border-brand-border rounded-2xl max-w-md w-full p-6 shadow-2xl relative text-center py-6 space-y-4">
+              <div class="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 text-3xl flex items-center justify-center mx-auto mb-1 animate-bounce">
+                <i class="fa-solid fa-check"></i>
+              </div>
+              <h3 class="text-xl font-bold text-white">Pagamento Confirmado!</h3>
+              <p class="text-xs text-slate-300 font-semibold">${escapeHtml(data.item_name || '')}</p>
+              <div class="bg-slate-900 border border-emerald-500/40 rounded-xl p-3 text-left space-y-2">
+                <span class="text-[11px] uppercase tracking-wider text-emerald-400 font-bold block">Sua Chave / Acesso Entregue:</span>
+                <input type="text" id="deliveredKeyInput" readonly value="${safeKey}" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-white select-all">
+                <button onclick="copyDeliveredKey()" id="copyKeyBtn" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-xs font-bold text-white transition flex items-center justify-center gap-1.5">
+                  <i class="fa-regular fa-copy"></i> Copiar Chave
+                </button>
+              </div>
+              <div class="flex flex-col gap-2 pt-1">
+                <a href="https://t.me/BrazilKeyStoreBot" class="w-full py-2.5 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs transition">
+                  Abrir Bot no Telegram
+                </a>
+                <button onclick="window.location.reload()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-slate-300 transition">
+                  « Voltar à Loja
+                </button>
+              </div>
+            </div>
+          `;
+        }
+      } catch (e) {}
+    }
+
+    function closePixModal() {
+      if (checkPixInterval) clearInterval(checkPixInterval);
+      document.getElementById('pixModal').classList.add('hidden');
+    }
+
+    function copyPixCode() {
+      const inp = document.getElementById('pixCodeInput');
+      inp.select();
+      navigator.clipboard.writeText(inp.value);
+      const btn = document.getElementById('copyPixBtn');
+      btn.innerHTML = '<i class="fa-solid fa-check"></i> Copiado!';
+      setTimeout(() => {
+        btn.innerHTML = '<i class="fa-regular fa-copy"></i> Copiar';
+      }, 2000);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    loadCatalog();
+
+    // PWA Service Worker & Install Prompt
+    let deferredPrompt = null;
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+
+    const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      checkAndShowPwaPrompt();
+    });
+
+    function checkAndShowPwaPrompt() {
+      if (isStandalone) return;
+      const dismissed = localStorage.getItem('pwa_prompt_dismissed');
+      // Mostra no primeiro acesso ou se passou mais de 2 dias do dismiss
+      if (!dismissed || (Date.now() - parseInt(dismissed, 10)) > 2 * 24 * 3600 * 1000) {
+        setTimeout(showPwaPrompt, 1200);
+      }
+    }
+
+    // Para dispositivos iOS (Safari)
+    if (isIos && !isStandalone) {
+      checkAndShowPwaPrompt();
+    }
+
+    function showPwaPrompt() {
+      const el = document.getElementById('pwaInstallPrompt');
+      if (!el) return;
+      if (isIos) {
+        const iosBox = document.getElementById('iosInstruction');
+        if (iosBox) iosBox.classList.remove('hidden');
+        const btn = document.getElementById('pwaInstallBtn');
+        if (btn) btn.classList.add('hidden');
+      }
+      el.classList.remove('translate-y-full', 'opacity-0', 'pointer-events-none');
+      el.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
+    }
+
+    function dismissPwaPrompt() {
+      localStorage.setItem('pwa_prompt_dismissed', Date.now().toString());
+      const el = document.getElementById('pwaInstallPrompt');
+      if (!el) return;
+      el.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
+      el.classList.add('translate-y-full', 'opacity-0', 'pointer-events-none');
+    }
+
+    async function installPwaApp() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') {
+          dismissPwaPrompt();
+        }
+        deferredPrompt = null;
+      } else {
+        dismissPwaPrompt();
+      }
+    }
+  </script>
+
+  <!-- MODAL / BANNER DE INSTALAÇÃO DO APP PWA -->
+  <div id="pwaInstallPrompt" class="fixed inset-x-0 bottom-0 sm:bottom-6 sm:max-w-md sm:mx-auto z-50 p-4 transform transition-all duration-500 translate-y-full opacity-0 pointer-events-none">
+    <div class="glass border border-brand-border/90 bg-[#131b2e]/95 backdrop-blur-2xl rounded-2xl p-4 shadow-2xl shadow-black/90 flex flex-col gap-3">
+      <div class="flex items-start gap-3">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-600 flex items-center justify-center text-white text-2xl shadow-lg shrink-0">
+          <i class="fa-solid fa-key"></i>
+        </div>
+        <div class="flex-1">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-white text-sm">Instalar Aplicativo Brazil Key</h4>
+            <button onclick="dismissPwaPrompt()" class="text-slate-400 hover:text-slate-200 text-xs p-1" title="Fechar">
+              <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+          </div>
+          <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+            Instale o app direto na tela inicial do seu celular para comprar com 1 toque e ter acesso offline ao catálogo!
+          </p>
+        </div>
+      </div>
+      
+      <!-- Se for iOS, instruções especiais -->
+      <div id="iosInstruction" class="hidden text-xs bg-slate-800/90 p-2.5 rounded-xl border border-slate-700/60 text-slate-300 space-y-1.5">
+        <div class="flex items-center gap-2 font-semibold text-sky-400">
+          <i class="fa-brands fa-apple text-sm"></i> Como instalar no iPhone:
+        </div>
+        <div>1. Toque no botão de <b>Compartilhar</b> <i class="fa-solid fa-arrow-up-from-bracket text-sky-400"></i> no rodapé do Safari</div>
+        <div>2. Role para baixo e selecione <b>"Adicionar à Tela de Início"</b> 📲</div>
+      </div>
+
+      <div class="flex items-center gap-2 pt-1">
+        <button id="pwaInstallBtn" onclick="installPwaApp()" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 transition">
+          <i class="fa-solid fa-download"></i> Instalar App Agora
+        </button>
+        <button onclick="dismissPwaPrompt()" class="py-2.5 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 text-xs font-semibold transition border border-slate-700/50">
+          Agora Não
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

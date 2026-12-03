@@ -27,12 +27,14 @@ class Database(metaclass=SingletonMeta):
 
             pool_size=self.POOL_SIZE,
             max_overflow=self.MAX_OVERFLOW,
-            pool_timeout=30,
-            pool_recycle=3600,
+            pool_timeout=60,
+            pool_recycle=1800,
 
             connect_args={
-                "timeout": 10,
-                "command_timeout": 30,
+                "timeout": 45,
+                "command_timeout": 60,
+                "statement_cache_size": 0,
+                "prepared_statement_cache_size": 0,
                 "server_settings": {
                     "lc_messages": "C",
                 },

@@ -53,7 +53,7 @@ async def replenish_balance_callback_handler(call: CallbackQuery, state: FSMCont
 
     await call.message.edit_text(
         localize("payments.replenish_prompt", currency=EnvKeys.PAY_CURRENCY),
-        reply_markup=back('profile')
+        reply_markup=back('back_to_menu')
     )
     await state.set_state(BalanceStates.waiting_amount)
 

@@ -1,6 +1,6 @@
 from sqlalchemy import func, select, delete as sa_delete
 
-from bot.database.methods.read import invalidate_item_cache, invalidate_category_cache
+from bot.database.methods.read import invalidate_item_cache, invalidate_category_cache, invalidate_cart_cache
 from bot.database.methods.cache_utils import safe_create_task
 from bot.database.models import Database, Goods, ItemValues, Categories, Role, User
 from bot.database.models.main import PromoCodes, CartItems, Reviews, StockSubscriptions
@@ -91,19 +91,30 @@ async def delete_promo_code(promo_id: int) -> bool:
 
 async def remove_from_cart(cart_item_id: int, user_id: int = None) -> bool:
     """Remove a single item from cart by CartItems ID."""
+    target_uid = user_id
     async with Database().session() as s:
+        if target_uid is None:
+            target_uid = (await s.execute(
+                select(CartItems.user_id).where(CartItems.id == cart_item_id)
+            )).scalar()
         clause = CartItems.id == cart_item_id
         if user_id is not None:
             clause = clause & (CartItems.user_id == user_id)
         result = await s.execute(sa_delete(CartItems).where(clause))
-        return result.rowcount > 0
+        removed = result.rowcount > 0
+    if removed and target_uid is not None:
+        await invalidate_cart_cache(target_uid)
+    return removed
 
 
 async def clear_cart(user_id: int) -> int:
     """Clear all cart items for a user. Returns count deleted."""
     async with Database().session() as s:
         result = await s.execute(sa_delete(CartItems).where(CartItems.user_id == user_id))
-        return result.rowcount
+        count = result.rowcount
+    if count:
+        await invalidate_cart_cache(user_id)
+    return count
 
 
 async def unsubscribe_from_stock(user_id: int, item_name: str) -> bool:

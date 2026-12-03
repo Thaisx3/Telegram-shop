@@ -51,16 +51,19 @@ class TestMainMenu:
     @pytest.mark.parametrize("kwargs,expected", [
         ({"channel": "test_channel"}, True),
         ({"helper": "12345"}, True),
-        ({}, False),
+        ({}, True),  # Loja Web, SMS Number, Canal e Suporte permanecem acessíveis no menu
     ])
     def test_url_buttons(self, kwargs, expected):
         assert _has_url_button(main_menu(role=1, **kwargs)) is expected
+
+    def test_replenish_balance_is_on_main_menu(self):
+        assert "replenish_balance" in _all_callback_data(main_menu(role=1))
 
 
 class TestProfileKeyboard:
 
     @pytest.mark.parametrize("kwargs,callback,expected", [
-        ({"referral_percent": 0, "user_items": 0}, "replenish_balance", True),
+        ({"referral_percent": 0, "user_items": 0}, "replenish_balance", False),
         ({"referral_percent": 0}, "back_to_menu", True),
         ({"referral_percent": 10}, "referral_system", True),
         ({"referral_percent": 0}, "referral_system", False),

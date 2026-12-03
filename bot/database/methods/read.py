@@ -284,6 +284,7 @@ async def check_value(item_name: str) -> bool:
         )).scalar())
 
 
+@async_cached(ttl=120, key_prefix="count:bought")
 async def select_user_items(buyer_id: int | str) -> int:
     """Return count of bought items for user."""
     async with Database().session() as s:
@@ -412,6 +413,7 @@ async def select_users_balance() -> Decimal:
         )).scalar() or Decimal(0)
 
 
+@async_cached(ttl=120, key_prefix="count:ops")
 async def select_user_operations_total(user_id: int | str) -> Decimal:
     """Total of a user's operations, summed server-side (avoids pulling every row)."""
     async with Database().session() as s:
@@ -596,6 +598,7 @@ async def invalidate_user_cache(user_id: int):
             f"auth:role:{user_id}",
             f"count:bought:{user_id}",
             f"count:ops:{user_id}",
+            f"count:cart:{user_id}",
         ))
 
     # The auth middleware keeps its own in-process role cache; drop that entry
@@ -604,6 +607,13 @@ async def invalidate_user_cache(user_id: int):
     mw = get_auth_middleware()
     if mw is not None:
         mw.admin_cache.pop(user_id, None)
+
+
+async def invalidate_cart_cache(user_id: int) -> None:
+    """Invalidate the cached cart item count for a user."""
+    cache = get_cache_manager()
+    if cache:
+        await cache.delete(f"count:cart:{user_id}")
 
 
 async def invalidate_item_cache(item_name: str, category_name: str = None):
@@ -832,6 +842,7 @@ async def get_cart_items(user_id: int) -> list[dict]:
         return items
 
 
+@async_cached(ttl=60, key_prefix="count:cart")
 async def get_cart_count(user_id: int) -> int:
     """Return the total number of units in a user's cart.
 

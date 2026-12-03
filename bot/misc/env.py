@@ -142,6 +142,11 @@ class EnvKeys(ABC):
             for problem in insecure:
                 _env_logger.warning("SECURITY: %s", problem)
 
+        if cls.WEBHOOK_ENABLED == "1" and not cls.WEBHOOK_SECRET.strip():
+            raise RuntimeError(
+                "Refusing to start: WEBHOOK_ENABLED=1 requires a non-empty WEBHOOK_SECRET."
+            )
+
         if int(cls.MIN_AMOUNT) >= int(cls.MAX_AMOUNT):
             _env_logger.warning(
                 "CONFIG: MIN_AMOUNT (%s) >= MAX_AMOUNT (%s). "

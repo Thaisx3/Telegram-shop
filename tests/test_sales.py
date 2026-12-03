@@ -49,7 +49,7 @@ class TestEffectivePrice:
         ("100.00", Decimal("0"), _future(), "100.00", False),       # 0% is not a sale
         ("100.00", Decimal("150"), _future(), "0.00", True),        # clamped at 100%
         # A naive datetime is read as UTC rather than rejected.
-        ("50.00", Decimal("10"), datetime.now() + timedelta(hours=1), "45.00", True),
+        ("50.00", Decimal("10"), datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=1), "45.00", True),
         # Redis round-trips datetimes as strings (default=str), in two shapes.
         ("100.00", "20", _future().isoformat(), "80.00", True),     # ISO 'T' separator
         ("100.00", "20", str(_future()), "80.00", True),            # space separator

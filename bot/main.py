@@ -156,6 +156,12 @@ async def _startup(dp: Dispatcher, bot: Bot, ctx: AppContext, storage) -> None:
     ctx.admin_server, ctx.admin_server_task = await _start_admin_server(bot)
 
     logging.info(f"Recovery and admin panel initialized on {EnvKeys.ADMIN_HOST}:{EnvKeys.ADMIN_PORT}")
+    # Agente de IA Autônomo com Rotação de Catálogo Completo (Eden AI)
+    try:
+        from bot.misc.services.ai_marketing_agent import ai_marketing_agent_loop
+        asyncio.create_task(ai_marketing_agent_loop(bot))
+    except Exception as _ai_e:
+        logging.error(f"[AI-MARKETING-AGENT-INIT-ERR] {_ai_e}")
 
 
 async def warm_up_critical_caches():
@@ -261,6 +267,9 @@ _ALLOWED_UPDATES = [
     "callback_query",
     "pre_checkout_query",
     "successful_payment",
+    "channel_post",
+    "my_chat_member",
+    "chat_member",
 ]
 
 
@@ -396,11 +405,31 @@ async def start_bot() -> None:
             if EnvKeys.WEBHOOK_ENABLED == "1" and EnvKeys.WEBHOOK_URL:
                 await _run_webhook(dp, bot, ctx)
             else:
-                await dp.start_polling(
-                    bot,
-                    allowed_updates=_ALLOWED_UPDATES,
-                    handle_signals=True,
-                )
+                while True:
+                    try:
+                        await dp.start_polling(
+                            bot,
+                            allowed_updates=_ALLOWED_UPDATES,
+                            handle_signals=True,
+                        )
+                        break
+                    except (asyncio.CancelledError, KeyboardInterrupt):
+                        logging.info("[POLLING-STOP] Encerramento solicitado pelo sistema.")
+                        break
+                    except Exception as poll_err:
+                        logging.warning(
+                            f"[POLLING-AUTO-HEAL] Conexão com Telegram oscilou: {poll_err}. "
+                            f"Auto-recuperando em 3s..."
+                        )
+                        await asyncio.sleep(3)
+                        # Aguarda restabelecimento da conectividade antes de religar
+                        while True:
+                            try:
+                                await bot.get_me()
+                                logging.info("[POLLING-AUTO-HEAL] Conexão reestabelecida! Retomando polling...")
+                                break
+                            except Exception:
+                                await asyncio.sleep(3)
         except Exception as e:
             logging.error(f"Bot error: {e}")
             raise
