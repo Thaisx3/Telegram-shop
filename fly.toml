@@ -3,12 +3,30 @@ primary_region = 'iad'
 
 [build]
 
+[env]
+PORT = '10000'
+PYTHONUNBUFFERED = '1'
+TZ = 'America/Sao_Paulo'
+DATABASE_URL = 'sqlite:////app/data/bot_database.db'
+
 [http_service]
 internal_port = 10000
 force_https = true
-auto_stop_machines = 'off'
+auto_stop_machines = false
 auto_start_machines = true
 min_machines_running = 1
+processes = ['app']
+
+[[http_service.checks]]
+interval = '30s'
+timeout = '10s'
+grace_period = '60s'
+method = 'GET'
+path = '/'
+
+[[mounts]]
+source = 'brazilkey_data'
+destination = '/app/data'
 processes = ['app']
 
 [[vm]]
