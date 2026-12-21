@@ -1,3 +1,4 @@
+import os
 import asyncio
 import hmac
 import logging
@@ -19,7 +20,7 @@ from bot.misc import EnvKeys
 from bot.handlers import register_all_handlers
 from bot.database.models import register_models
 from bot.logger_mesh import configure_logging
-from bot.middleware import setup_rate_limiting, RateLimitConfig
+from bot.middleware import setup_rate_limiting, RateLimitConfig, AutoDeleteSessionMiddleware, AutoDeleteState, AutoDeleteUpdateMiddleware
 from bot.middleware.security import SecurityMiddleware, AuthenticationMiddleware, set_auth_middleware
 from bot.misc.caching import init_cache_manager, get_cache_manager
 from bot.misc.caching import CacheScheduler
@@ -60,8 +61,11 @@ def _register_middlewares(
         analytics_middleware: AnalyticsMiddleware,
         auth_middleware: AuthenticationMiddleware,
         security_middleware: SecurityMiddleware,
+    autodelete_state=None,
 ) -> None:
     """Register non-rate-limit middlewares."""
+    if autodelete_state is not None:
+        dp.update.outer_middleware(AutoDeleteUpdateMiddleware(autodelete_state))
     dp.message.middleware(analytics_middleware)
     dp.callback_query.middleware(analytics_middleware)
 
@@ -139,7 +143,10 @@ async def _startup(dp: Dispatcher, bot: Bot, ctx: AppContext, storage) -> None:
     metrics = init_metrics()
     analytics_middleware = AnalyticsMiddleware(metrics)
 
-    _register_middlewares(dp, analytics_middleware, auth_middleware, security_middleware)
+    _owner = os.getenv("OWNER_ID", "").strip()
+    autodelete_state = AutoDeleteState(admin_ids={int(_owner)} if _owner.isdigit() else set())       
+    bot.session.middleware.register(AutoDeleteSessionMiddleware(autodelete_state))
+    _register_middlewares(dp, analytics_middleware, auth_middleware, security_middleware, autodelete_state=autodelete_state)
 
     # Batch audit
     await start_audit_buffer()
