@@ -7,7 +7,7 @@ redis==6.4.0
 asyncpg==0.32.0
 aiosqlite==0.22.1
 sqladmin==0.16.1
-WTForms==3.3.2
+WTForms==3.1.2
 starlette==1.11.2
 uvicorn==0.58.0
 itsdangerous==2.2.0
