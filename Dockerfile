@@ -29,6 +29,7 @@ COPY . /app
 
 # Create directories
 RUN mkdir -p /app/logs /app/data
+RUN useradd --create-home --uid 10001 app && chown -R app:app /app
 
 COPY docker-entrypoint.sh /usr/local/bin/
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
