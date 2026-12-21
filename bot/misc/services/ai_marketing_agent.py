@@ -20,11 +20,11 @@ logger = logging.getLogger(__name__)
 DEFAULT_EDENAI_KEY = os.getenv("EDENAI_API_KEY", "")
 EDENAI_BASE_URL = "https://api.edenai.run/v3/chat/completions"
 EDENAI_MODELS = [
+    "ovhcloud/Olala-v1.0-mini-7A1B",
+    "cloudflare/@cf/mistral/mistral-7b-instruct-v0.2-lora",
     "together_ai/Prism-ML/Ternary-Bonsai-27B",
     "google/gemma-4-26b-a4b-it",
-    "google/gemma-4-31b-it",
-    "ovhcloud/Olala-v1.0-mini-7A1B",
-    "cloudflare/@cf/mistral/mistral-7b-instruct-v0.2-lora"
+    "google/gemma-4-31b-it"
 ]
 
 # Janelas diárias de pico de conversão (Horário de Brasília UTC-3)
