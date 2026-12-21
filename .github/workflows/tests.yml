@@ -5,6 +5,15 @@ on:
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    env:
+      TOKEN: "123456:fake-token-for-tests"
+      TELEGRAM_BOT_TOKEN: "123456:fake-token-for-tests"
+      SUPPORT_BOT_TOKEN: "123456:fake-token-for-tests"
+      OWNER_ID: "1"
+      ADMIN_TELEGRAM_ID: "1"
+      DATABASE_URL: "sqlite+aiosqlite:///:memory:"
+      CHANNEL_ID: "-1001234567890"
+      CHANNEL_URL: "https://t.me/fakechannel"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
