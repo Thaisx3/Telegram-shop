@@ -8,5 +8,9 @@ if [ -n "$SITE_PACKAGES" ] && [ -d "$SITE_PACKAGES" ] && [ -f "/app/sitecustomiz
     echo "[DOCKER-ENTRYPOINT] sitecustomize.py instalado em $SITE_PACKAGES/sitecustomize.py"
 fi
 
-# Inicia aplicação principal
-exec "$@"
+# Garante escrita do usuário app no volume e nos logs (montados como root)
+mkdir -p /app/data /app/logs
+chown -R app:app /app/data /app/logs
+
+# Inicia aplicação principal como usuário não-root
+exec gosu app "$@"
