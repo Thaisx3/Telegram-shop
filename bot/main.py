@@ -64,8 +64,6 @@ def _register_middlewares(
     autodelete_state=None,
 ) -> None:
     """Register non-rate-limit middlewares."""
-    if autodelete_state is not None:
-        dp.update.outer_middleware(AutoDeleteUpdateMiddleware(autodelete_state))
     dp.message.middleware(analytics_middleware)
     dp.callback_query.middleware(analytics_middleware)
 
@@ -143,10 +141,11 @@ async def _startup(dp: Dispatcher, bot: Bot, ctx: AppContext, storage) -> None:
     metrics = init_metrics()
     analytics_middleware = AnalyticsMiddleware(metrics)
 
-    _owner = os.getenv("OWNER_ID", "").strip()
-    autodelete_state = AutoDeleteState(admin_ids={int(_owner)} if _owner.isdigit() else set())       
+    autodelete_state = AutoDeleteState()
     bot.session.middleware.register(AutoDeleteSessionMiddleware(autodelete_state))
-    _register_middlewares(dp, analytics_middleware, auth_middleware, security_middleware, autodelete_state=autodelete_state)
+    dp.update.outer_middleware(AutoDeleteUpdateMiddleware(autodelete_state))
+    _register_middlewares(dp, analytics_middleware, auth_middleware, security_middleware)
+
 
     # Batch audit
     await start_audit_buffer()
