@@ -1,4 +1,5 @@
 import asyncio
+import inspect
 from typing import List, Optional, Callable, Awaitable, Union
 from dataclasses import dataclass
 from datetime import datetime
@@ -179,7 +180,7 @@ class BroadcastManager:
             if progress_callback:
                 try:
                     # Check if the callback is asynchronous
-                    if asyncio.iscoroutinefunction(progress_callback):
+                    if inspect.iscoroutinefunction(progress_callback):
                         await progress_callback(stats)
                     else:
                         progress_callback(stats)
