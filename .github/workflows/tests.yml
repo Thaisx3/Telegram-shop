@@ -1,0 +1,28 @@
+name: tests
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    env:
+      TOKEN: "123456:fake-token-for-tests"
+      TELEGRAM_BOT_TOKEN: "123456:fake-token-for-tests"
+      SUPPORT_BOT_TOKEN: "123456:fake-token-for-tests"
+      OWNER_ID: "1"
+      ADMIN_TELEGRAM_ID: "1"
+      DATABASE_URL: "sqlite+aiosqlite:///:memory:"
+      POSTGRES_DB: "fake_db"
+      POSTGRES_USER: "fake_user"
+      POSTGRES_PASSWORD: "fake_password"
+      REDIS_ENABLED: "0"
+      CHANNEL_ID: "-1001234567890"
+      CHANNEL_URL: "https://t.me/fakechannel"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: python -m pytest -q
