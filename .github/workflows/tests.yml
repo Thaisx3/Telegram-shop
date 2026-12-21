@@ -26,3 +26,18 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt -r requirements-dev.txt
       - run: python -m pytest -q
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t brazilkey:test .
+      - name: Smoke test non-root + sitecustomize + escrita em /app/data
+        run: |
+          docker run --rm brazilkey:test sh -c '
+            set -e
+            id
+            test "$(id -u)" = "10001"
+            test "$(id -un)" = "app"
+            touch /app/data/.smoke-write && ls -la /app/data
+            python -I -c "import sitecustomize; print(sitecustomize.__file__)"
+          '
