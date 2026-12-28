@@ -103,3 +103,51 @@ def test_tr_pt_no_e_e_mail():
     out = ns["_tr_pt"]("Email and E-mail delivery by mail")
     assert "E-E-mail" not in out
     assert "E-mail" in out
+
+
+def test_models_are_the_proven_marketing_list():
+    from bot.misc.services.ai_marketing_agent import EDENAI_MODELS as marketing_models
+    from bot.misc.services.description_translation import EDENAI_MODELS, _models
+
+    assert EDENAI_MODELS == list(marketing_models)
+    assert _models() == list(marketing_models)
+    assert EDENAI_MODELS[0] == "ovhcloud/Olala-v1.0-mini-7A1B"
+
+
+def test_failure_reasons():
+    from bot.misc.services.description_translation import translate_description_detailed
+
+    async def http_post(url, headers, body):
+        return 500, {}
+
+    out, reason, model = asyncio.run(
+        translate_description_detailed(SRC, api_key="test", models=["m1"], post=http_post)
+    )
+    assert (out, reason, model) == (None, "http_500", "m1")
+
+    async def bad_post(url, headers, body):
+        return {"choices": [{"message": {"content": "resumo"}}]}
+
+    out, reason, _ = asyncio.run(
+        translate_description_detailed(SRC, api_key="test", models=["m1"], post=bad_post)
+    )
+    assert (out, reason) == (None, "validacao")
+
+    async def timeout_post(url, headers, body):
+        raise asyncio.TimeoutError()
+
+    out, reason, _ = asyncio.run(
+        translate_description_detailed(SRC, api_key="test", models=["m1"], post=timeout_post)
+    )
+    assert (out, reason) == (None, "timeout")
+
+    out, reason, _ = asyncio.run(translate_description_detailed(SRC, api_key=""))
+    assert (out, reason) == (None, "sem_chave")
+
+
+def test_retry_cooldown():
+    from bot.misc.services.description_translation import should_retry
+
+    assert should_retry(None, 1000.0)
+    assert not should_retry(1000.0, 1000.0 + 599)
+    assert should_retry(1000.0, 1000.0 + 600)
