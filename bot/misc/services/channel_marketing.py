@@ -11,83 +11,14 @@ logger = logging.getLogger(__name__)
 
 # Horários e temas da programação semanal (Horário de Brasília UTC-3)
 # 0 = Segunda, 2 = Quarta, 4 = Sexta, 6 = Domingo
+# Conteudo fixo honesto: sem precos/produtos/contagens/claims nao validados.
+# Loop nao e iniciado em nenhum entrypoint atual (verificado por grep); se for
+# ativado, estes textos nao inventam fatos e apontam para o catalogo real.
 POSTS_SCHEDULE = {
-    0: {  # Segunda-feira às 10:00
-        "hour": 10,
-        "slot": "monday_ai_work",
-        "title": "Produtividade & Inteligência Artificial",
-        "text": """💼 <b>COMECE A SEMANA COM AS MELHORES IAs E FERRAMENTAS DO MERCADO!</b> 🚀
-
-Acelere seus projetos, estudos e negócios com acesso premium oficial:
-
-🤖 <b>Inteligência Artificial:</b>
-• <b>ChatGPT Plus (GPT-4o & Codex):</b> Raciocínio avançado, geração de imagens e análise de dados.
-• <b>Claude 3.5 Sonnet Pro:</b> A IA mais inteligente para código e escrita profissional.
-• <b>Perplexity AI Pro:</b> Pesquisas em tempo real com fontes verificadas.
-
-🎨 <b>Design & Produtividade:</b>
-• <b>Canva Pro Vitalício / 2 Anos:</b> Design sem limites com Brand Kit liberado.
-• <b>Figma Professional:</b> Colaboração em tempo real para designers e devs.
-• <b>Microsoft 365 + 1TB OneDrive:</b> Pacote Office completo e nuvem segura.
-
-⚡ <i>Entrega automática imediata 24 horas por dia via PIX.</i>""",
-        "btn_text": "🛒 Ver Todas as Ferramentas na Loja"
-    },
-    2: {  # Quarta-feira às 14:00
-        "hour": 14,
-        "slot": "wednesday_pwa_app",
-        "title": "Instalação do Aplicativo Mobile",
-        "text": """📱 <b>VOCÊ JÁ INSTALOU O APLICATIVO DA BRAZIL KEY STORE NO SEU CELULAR?</b> 📲
-
-Agora você não precisa mais abrir o navegador toda vez que quiser comprar ou verificar estoques! Nosso e-commerce funciona como um aplicativo direto na sua tela inicial:
-
-✨ <b>Vantagens de Instalar o App:</b>
-• ⚡ <b>Acesso Instantâneo:</b> Abra com 1 toque na tela do seu celular.
-• 📦 <b>Catálogo em Tempo Real:</b> 75+ ferramentas sempre atualizadas com preço oficial.
-• 💳 <b>Checkout PIX Instantâneo:</b> Pague via Copia e Cola e receba seu acesso na hora.
-• 🔒 <b>Ambiente Seguro:</b> Criptografia de ponta a ponta e garantia total.
-
-👇 <b>Toque abaixo para abrir a loja e instalar o app agora mesmo:</b>""",
-        "btn_text": "📲 Instalar Aplicativo Agora"
-    },
-    4: {  # Sexta-feira às 18:00
-        "hour": 18,
-        "slot": "friday_streaming_weekend",
-        "title": "Lazer, Entretenimento & Streaming",
-        "text": """🍿 <b>SEXTOU COM ENTRETENIMENTO EM QUALIDADE MÁXIMA!</b> 🎬
-
-Fim de semana chegou e nada melhor do que relaxar curtindo seus filmes, séries e músicas favoritos sem anúncios e sem travar:
-
-📺 <b>Filmes & Séries:</b>
-• <b>Prime Video 6 Meses:</b> Apenas R$ 15,66 (Entrega imediata!)
-• <b>YouTube Premium:</b> Assista vídeos e ouça música em segundo plano sem propagandas.
-• <b>Apple TV 12 Meses:</b> O melhor catálogo de séries exclusivas.
-
-🎵 <b>Músicas & Playlists:</b>
-• <b>Spotify Premium:</b> Qualidade máxima de áudio e modo offline.
-
-🛡️ <b>Privacidade & Jogos:</b>
-• <b>NordVPN & ExpressVPN:</b> Conexão rápida e protegida para streaming e navegação.
-
-⚡ <i>Compre agora via PIX e receba o acesso em menos de 1 minuto!</i>""",
-        "btn_text": "🍿 Escolher Minha Assinatura"
-    },
-    6: {  # Domingo às 20:00
-        "hour": 20,
-        "slot": "sunday_guarantee_support",
-        "title": "Garantia, Segurança & Suporte Humanizado",
-        "text": """🛡️ <b>POR QUE A BRAZIL KEY STORE É A ESCOLHA NÚMERO 1?</b> 💎
-
-Comprar assinaturas e ferramentas digitais exige confiança, procedência e garantia real:
-
-✅ <b>Entrega 100% Automática:</b> O sistema valida seu pagamento via PIX em segundos e entrega a chave na hora.
-✅ <b>Garantia Total em Todas as Compras:</b> Suporte direto para reposição ou resolução de qualquer dúvida.
-✅ <b>Atendimento Humanizado:</b> Canal exclusivo de suporte com atendimento dedicado.
-✅ <b>Mais de 75 Ferramentas:</b> De Inteligência Artificial a Streaming, tudo em um só lugar.
-
-Precisa de algo ou quer tirar alguma dúvida antes de comprar? Estamos online para te atender!""",
-        "btn_text": "💬 Falar com Suporte no Telegram"
-    }
+    0: {"hour": 10, "slot": "monday_catalog", "title": "Catálogo da semana", "text": "Confira o catálogo atualizado no @BrazilKeyStoreBot: preços e estoque são os exibidos em cada item.", "btn_text": "Ver catálogo"},
+    2: {"hour": 14, "slot": "wednesday_how", "title": "Como comprar", "text": "Para comprar, abra o @BrazilKeyStoreBot, escolha a categoria e leia a descrição do item antes de pagar.", "btn_text": "Abrir a loja"},
+    4: {"hour": 18, "slot": "friday_catalog", "title": "Itens em estoque", "text": "Veja no @BrazilKeyStoreBot quais itens estão em estoque agora, com preço e descrição de cada um.", "btn_text": "Ver itens"},
+    6: {"hour": 20, "slot": "sunday_support", "title": "Dúvidas", "text": "Dúvidas sobre um item? Leia a descrição no @BrazilKeyStoreBot e fale com o suporte pelo próprio bot.", "btn_text": "Falar com suporte"},
 }
 
 def _is_slot_sent(slot_key: str) -> bool:

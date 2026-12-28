@@ -15,6 +15,10 @@ from aiogram import Bot
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
 logger = logging.getLogger(__name__)
+try:
+    from bot.misc.services.pt_announcements import build_announcement, valid_product, validate_ai_text, marketing_interval_seconds, seconds_until_window
+except Exception:
+    from pt_announcements import build_announcement, valid_product, validate_ai_text, marketing_interval_seconds, seconds_until_window
 
 # Configurações do Eden AI
 DEFAULT_EDENAI_KEY = os.getenv("EDENAI_API_KEY", "")
@@ -53,7 +57,7 @@ def get_edenai_key() -> str:
     return (os.getenv("EDENAI_API_KEY") or DEFAULT_EDENAI_KEY).strip()
 
 # Intervalo estrito entre postagens: exatamente 20 minutos
-POST_INTERVAL_SECONDS = 1200  # 20 minutos = 1200 segundos
+POST_INTERVAL_SECONDS = marketing_interval_seconds()  # padrao 4h, env AI_MARKETING_INTERVAL_HOURS
 
 def _get_last_post_time() -> float:
     try:
@@ -177,15 +181,19 @@ async def fetch_sample_products() -> dict[str, Any]:
         logger.error(f"[AI-MKT-SQLITE-ERR] {e}")
 
     # Fallback seguro
-    if not selected_prods:
-        selected_prods = [
-            {"name": "API CODEX - 100M Token - 3day", "stock": 15, "times": 0},
-            {"name": "API CLAUDE - 50M Token - 2day", "stock": 42, "times": 0},
-            {"name": "SCRIBD PREMIUM 1M FW", "stock": 9, "times": 0},
-            {"name": "ElevenLabs API 131K Credit", "stock": 52, "times": 0}
-        ]
-        selected_names = [p["name"] for p in selected_prods]
-
+    # sem fallback inventado: sem produto real, selected fica vazio e nao posta
+    price_map = {}
+    try:
+        async with aiosqlite.connect(_DB_PATH) as db:
+            async with db.execute("SELECT name, price FROM goods") as cur:
+                async for r in cur:
+                    price_map[r[0]] = float(r[1])
+    except Exception:
+        price_map = {}
+    for _p in selected_prods:
+        if _p.get("name") in price_map:
+            _p["price"] = price_map[_p["name"]]
+    selected_prods = [x for x in selected_prods if valid_product(x)]
     return {
         "selected_prods": selected_prods,
         "selected_names": selected_names,
@@ -281,111 +289,36 @@ def _sanitize_telegram_html(raw_html: str) -> str:
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
     return cleaned.strip()
 
-async def generate_ai_copy(theme: str, insights: dict[str, Any], lang: str = "bilingual") -> str:
-    """Invoca o melhor modelo da Eden AI para criar um post profissional, 100% verdadeiro, bilíngue (PT-BR / EN-US) ou no idioma escolhido, ricamente formatado com emoticons de alta conversão."""
-    api_key = get_edenai_key()
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-    }
-
-    selected_prods = insights.get("selected_prods", [])
-    top_sold = insights.get("top_sold", [])
-    stock_summary_pt = "\n".join([f"  🔹 <b>{html.escape(p['name'])}</b> — <code>{p['stock']} un disponíveis</code>" for p in selected_prods])
-    sold_summary_pt = "\n".join([f"  ✅ <i>{html.escape(ts)}</i>" for ts in top_sold]) if top_sold else "  ✅ <i>Licenças mais procuradas da semana</i>"
-
-    stock_summary_en = "\n".join([f"  🔹 <b>{html.escape(p['name'])}</b> — <code>{p['stock']} units available</code>" for p in selected_prods])
-
-    if lang == "pt":
-        lang_instruction = "IDIOMA: 100% Português do Brasil (pt-BR). Natural, persuasivo, vibrante e sem termos em inglês."
-    elif lang == "en":
-        lang_instruction = "LANGUAGE: 100% English (en-US). Professional, clear, engaging, and action-oriented."
-    else: # bilingual
-        lang_instruction = (
-            "ESTRUTURA BILÍNGUE OBRIGATÓRIA (PT-BR + EN-US):\n"
-            "Gere o anúncio dividido harmoniosamente em duas partes:\n"
-            "1ª PARTE [🇧🇷 Português]: Headline atrativa, lista de estoque, prova social de vendas e chamada de entrega via PIX.\n"
-            "SEPARADOR: '────────────────────'\n"
-            "2ª PARTE [🇺🇸 English]: Catchy headline, stock list, verified sales proof and instant digital delivery call to action."
-        )
-
-    system_prompt = (
-        "Você é o Diretor de Marketing & Conversion Copywriter da 'Brazil Key Store', plataforma de elite para assinaturas e licenças digitais.\n"
-        f"{lang_instruction}\n\n"
-        "DIRETRIZES DE FORMATAÇÃO E TELEGRAM (CRÍTICO):\n"
-        "1. NUNCA use tags de páginas web como <html>, <body>, <div>, <p>, <style>, <h1>. O Telegram NÃO suporta essas tags e causará erro.\n"
-        "2. Use APENAS: <b>negrito</b>, <i>itálico</i>, <code>código</code>. Quebras de linha normais com Enter.\n"
-        "3. NUNCA use Markdown (*, #, _, [link]). Use apenas as tags HTML permitidas do Telegram.\n"
-        "4. ZERO FAKE E ZERO MENTIRAS: Anuncie EXATAMENTE os produtos reais fornecidos e suas quantidades em estoque.\n"
-        "5. DESIGN VISUAL RICO COM EMOTICONS: Use emojis vibrantes (✨, 🚀, ⚡, 💎, 📦, 🛡️, 🌐, 📲, 🛒) para tornar o texto magnético e visualmente impecável.\n"
-        "6. Destaque: Entrega Imediata após o PIX, Garantia Total do Suporte e Loja Web/App."
+async def generate_ai_copy(theme: str, insights: dict[str, Any], selected: list[dict[str, Any]] | None = None, lang: str = "pt"):
+    """Anuncio PT-BR com fatos reais. IA so escreve abertura validada; sem produto valido, None."""
+    prod = next((x for x in (selected or []) if valid_product(x)), None)
+    if not prod:
+        return None
+    api_key = os.getenv("EDENAI_API_KEY") or DEFAULT_EDENAI_KEY
+    if not api_key:
+        return build_announcement(prod)
+    prompt = (
+        "Escreva UMA frase curta de abertura, so em portugues brasileiro, para anuncio de canal. "
+        f"Produto: {prod['name']}. Sem numeros, precos, estoque, links, @, rotulos "
+        "(Headline/Stock/Prova Social) nem promessas (garantia total, suporte 24/7, entrega imediata, "
+        "clientes satisfeitos, mais procurado). Nao invente beneficios, avaliacoes ou vendas. So a frase."
     )
-
-    user_prompt = (
-        f"Crie um anúncio de alta conversão para o canal oficial da Brazil Key Store.\n"
-        f"Foco deste momento: {theme}.\n\n"
-        f"DADOS REAIS DE ESTOQUE (PT-BR):\n{stock_summary_pt}\n\n"
-        f"DADOS REAIS DE ESTOQUE (EN-US):\n{stock_summary_en}\n\n"
-        f"COMPRAS CONFIRMADAS RECENTES:\n{sold_summary_pt}\n\n"
-        f"Escreva diretamente o texto final em HTML sem preâmbulos e sem explicações."
-    )
-
-    timeout = aiohttp.ClientTimeout(total=25)
-
-    for model in EDENAI_MODELS:
-        payload = {
-            "model": model,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt}
-            ],
-            "max_tokens": 1200,
-            "temperature": 0.65
-        }
-        try:
-            connector = aiohttp.TCPConnector(ssl=ssl.create_default_context(cafile=certifi.where()))
-            async with aiohttp.ClientSession(connector=connector) as session:
-                async with session.post(EDENAI_BASE_URL, json=payload, headers=headers, timeout=timeout) as resp:
-                    if resp.status == 200:
-                        data = await resp.json()
-                        msg = data.get("choices", [{}])[0].get("message", {})
-                        content = msg.get("content") or msg.get("reasoning_content") or ""
-                        if "<!doctype" in content.lower() or "<html" in content.lower():
-                            # Se o modelo gerou uma página web inteira por engano, descarta para acionar o próximo modelo ou fallback
-                            continue
-                        content = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL)
-                        if "thinking process" in content.lower():
-                            parts = re.split(r"(?i)\n\n(?=<b>|⚡|🚀|🛍️|✨|🔥|📱|[A-Z0-9\s]{4,}:)", content)
-                            if len(parts) > 1:
-                                content = parts[-1].strip()
-                        content = re.sub(r"(?i)^.*?(here is|aqui est[aá]|segue a sugest[aã]o|com certeza).*?:\s*", "", content, flags=re.DOTALL)
-                        content = content.replace("```html", "").replace("```", "").strip()
-                        content = _sanitize_telegram_html(content)
-                        if len(content) > 60:
-                            logger.info(f"[AI-MKT] Copy gerada e sanitizada com sucesso via modelo Eden AI: {model} (Idioma: {lang})")
-                            return content
-                    else:
-                        err_text = await resp.text()
-                        logger.warning(f"[AI-MKT] Modelo {model} retornou status {resp.status}: {err_text[:120]}")
-        except Exception as e:
-            logger.warning(f"[AI-MKT] Falha ao consultar {model}: {e}")
-
-    # Fallback bilíngue elegante e confiável:
-    return (
-        "🚀 <b>BRAZIL KEY STORE — CATÁLOGO OFICIAL & PRONTA ENTREGA!</b> ✨\n\n"
-        "🇧🇷 <b>Português:</b>\n"
-        "Garanta suas licenças e assinaturas com entrega digital automática imediata!\n\n"
-        "📦 <b>Estoque Disponível Agora:</b>\n"
-        f"{stock_summary_pt}\n\n"
-        "⚡ <b>Pagou no PIX, recebeu na hora!</b> Suporte 24/7 garantido.\n\n"
-        "────────────────────\n\n"
-        "🇺🇸 <b>English:</b>\n"
-        "Get your verified digital licenses & subscriptions with instant automatic delivery!\n\n"
-        "📦 <b>Ready Stock Available:</b>\n"
-        f"{stock_summary_en}\n\n"
-        "⚡ <b>Instant Delivery & 100% Warranty.</b> 24/7 Official Support."
-    )
+    payload = {"model": EDENAI_MODELS[0], "messages": [{"role": "user", "content": prompt}], "temperature": 0.4, "max_tokens": 120}
+    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=45)) as session:
+            async with session.post(EDENAI_BASE_URL, json=payload, headers=headers) as resp:
+                if resp.status != 200:
+                    return build_announcement(prod)
+                data = await resp.json(content_type=None)
+    except Exception as exc:
+        logger.warning("[AI-MKT] EdenAI falhou: %s", exc)
+        return build_announcement(prod)
+    raw = (data.get("choices") or [{}])[0].get("message", {}).get("content") or "" if isinstance(data, dict) else ""
+    intro = _sanitize_telegram_html(raw).strip() if raw else ""
+    if intro and validate_ai_text(intro, prod):
+        return build_announcement(prod, intro)
+    return build_announcement(prod)
 
 def _get_site_url() -> str:
     try:
@@ -414,7 +347,10 @@ async def dispatch_ai_marketing_post(bot: Bot, force: bool = False) -> bool:
     theme = _get_current_theme(now_brt.hour)
 
     insights = await fetch_sample_products()
-    copy_text = await generate_ai_copy(theme, insights, lang="bilingual")
+    copy_text = await generate_ai_copy(theme, insights, insights.get("selected_prods") or [], lang="pt")
+    if not copy_text:
+        logger.info("[AI-MKT] Sem produto/estoque valido; nao posta.")
+        return False
 
     try:
         from bot.misc.channel_service import get_channel_config
@@ -475,6 +411,10 @@ async def ai_marketing_agent_loop(bot: Bot):
                 logger.info(f"[AI-MKT-AGENT] Aguardando {int(wait_sec)}s para atingir o intervalo de 20 minutos.")
                 await asyncio.sleep(wait_sec)
 
+            wait_win = seconds_until_window()
+            if wait_win:
+                await asyncio.sleep(min(wait_win, 3600))
+                continue
             ok = await dispatch_ai_marketing_post(bot)
             if not ok:
                 # Verifica se falhou por rede ou se só não tinha dado o tempo ainda
