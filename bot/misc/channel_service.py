@@ -189,13 +189,13 @@ async def post_recharge_announcement(
     if not target_chat:
         return False
     try:
-        now_str = datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M UTC")
-        masked = _mask_username(user_name, user_id)
+        now_str = _now_sp().strftime("%d/%m/%Y %H:%M")
         
+        masked = _mask_username(user_name, user_id)
         text = (
             "⚡ <b>Recarga de Saldo Confirmada!</b>\n\n"
             f"👤 <b>Cliente:</b> <code>{html.escape(masked)}</code>\n"
-            f"💰 <b>Valor Recarregado:</b> <code>R$ {amount:.2f}</code>\n"
+            f"💰 <b>Valor Recarregado:</b> <code>{_fmt_brl(amount)}</code>\n"
             f"💳 <b>Forma de Pagamento:</b> <code>{html.escape(method)}</code>\n"
             f"📅 <b>Data/Hora:</b> <code>{now_str}</code>\n\n"
             "✨ <i>Saldo disponível imediatamente para compras de chaves e assinaturas!</i>\n"
@@ -224,17 +224,16 @@ async def post_purchase_announcement(
     if not target_chat:
         return False
     try:
-        now_str = datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M UTC")
-        masked = _mask_username(user_name, 0)
+        now_str = _now_sp().strftime("%d/%m/%Y %H:%M")
         
+        masked = _mask_username(user_name, 0)
         text = (
             "🛒 <b>Nova Compra Entregue com Sucesso!</b>\n\n"
             f"👤 <b>Comprador:</b> <code>{html.escape(masked)}</code>\n"
             f"📦 <b>Produto:</b> <b>{html.escape(product_name)}</b>\n"
-            f"💵 <b>Valor:</b> <code>R$ {price:.2f}</code>\n"
+            f"💵 <b>Valor:</b> <code>{_fmt_brl(price)}</code>\n"
             "⚡ <b>Entrega:</b> <code>Instantânea (Automática)</code>\n"
             f"📅 <b>Data/Hora:</b> <code>{now_str}</code>\n\n"
-            "🎉 <i>Parabéns ao cliente pela nova assinatura com garantia total!</i>\n"
             "👇 <b>Garanta a sua licença antes que o estoque esgote:</b>"
         )
         
@@ -260,13 +259,13 @@ async def post_restock_announcement(
     if not target_chat:
         return False
     try:
-        now_str = datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M UTC")
+        now_str = _now_sp().strftime("%d/%m/%Y %H:%M")
         
         text = (
             "📦 <b>Estoque Abastecido — Produto Disponível!</b>\n\n"
             f"🛍️ <b>Produto:</b> <b>{html.escape(product_name)}</b>\n"
             f"🔢 <b>Quantidade Adicionada:</b> <code>+{quantity} chaves</code>\n"
-            f"💵 <b>Preço Unitário:</b> <code>R$ {price:.2f}</code>\n"
+            f"💵 <b>Preço Unitário:</b> <code>{_fmt_brl(price)}</code>\n"
             f"📅 <b>Data do Abastecimento:</b> <code>{now_str}</code>\n\n"
             "⚡ <i>Entrega 100% digital e automática no seu chat assim que o pagamento for concluído.</i>\n"
             "👇 <b>Toque abaixo para garantir sua chave:</b>"
@@ -293,15 +292,12 @@ async def post_new_member_announcement(
     if not target_chat:
         return False
     try:
-        now_str = datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M UTC")
-        masked = _mask_username(user_name, user_id)
+        now_str = _now_sp().strftime("%d/%m/%Y %H:%M")
         
         text = (
-            "🎉 <b>Novo Membro na Família Brazil Key Store!</b> 🚀\n\n"
-            f"👤 <b>Usuário:</b> <code>{html.escape(masked)}</code>\n"
+            "🎉 <b>Novo membro no canal</b> 🚀\n\n"
             f"📅 <b>Entrada:</b> <code>{now_str}</code>\n"
-            "🛡️ <b>Status da Conta:</b> <code>Verificado & Ativo</code>\n\n"
-            "✨ <i>Seja muito bem-vindo! Aproveite nossas licenças digitais oficiais com entrega automática imediata.</i>\n"
+            "✨ <i>Seja muito bem-vindo! Conheça o catálogo no bot e veja preços e estoque atualizados.</i>\n"
             "👇 <b>Acesse o bot e conheça nosso catálogo:</b>"
         )
         

@@ -221,7 +221,7 @@ def _mk_desc(nm: str, p: dict) -> str:
     raw_d = wl(p.get("description") or p.get("details") or p.get("info") or p.get("instructions") or "").strip()
     if "Automatic Delivery" in raw_d or raw_d.lower() == nm.lower(): raw_d = ""
     nml = nm.lower()
-    spec = raw_d or next((v for k, v in PS_SPECS.items() if k in nml), f"✨ Assinatura / Licença Digital Oficial — {nm}.")
+    spec = raw_d or PS_SPECS.get(nml, "")
     dur = wl(p.get("duration") or p.get("validity") or "").strip()
     if not dur:
         dur = "7 dias" if "7d" in nml or "7 days" in nml else ("30 dias (1 mês)" if ("30d" in nml or "1m" in nml or "1 month" in nml) else ("5 meses" if "5 month" in nml else ("1 ano (12 meses)" if ("1y" in nml or "1 year" in nml) else ("Vitalício" if "lifetime" in nml else ""))))
@@ -233,7 +233,7 @@ def _mk_desc(nm: str, p: dict) -> str:
 async def _up_desc_db(nm: str, dsc: str, pid: str):
     s = db_m.Database()._Database__sessionmaker()
     g = (await s.execute(select(Goods).where(Goods.name == nm))).scalar_one_or_none()
-    _ = (setattr(g, "description", dsc), await s.commit()) if (g and g.description != dsc) else None
+    _ = (setattr(g, "description", dsc), await s.commit()) if (g and not (g.description or '').strip() and dsc) else None
     ivs = (await s.execute(select(ItemValues).where(ItemValues.item_name == nm))).scalars().all()
     if g and not ivs:
         await s.close(); await add_values_to_item(nm, f"JIT-API:{pid}", True); return
@@ -476,7 +476,14 @@ _orm = mod_m.register_models
 async def _create_all(*a, **kw): eng = getattr(db_m.Database(), "_Database__engine", None) or getattr(db_m.Database(), "engine", None); ctx = eng.begin(); c = await ctx.__aenter__(); await c.run_sync(Role.metadata.create_all); await ctx.__aexit__(None, None, None)
 PS_MAP = {"office": "Microsoft Word|Microsoft Excel|Microsoft PowerPoint|Microsoft OneNote|Microsoft Forms", "admin ms365": "Microsoft 365 Admin Center|Office 365 ProPlus Apps|Custom Domain & 25 Users", "capcut": "CapCut Pro 4K/60fps (No Watermark)|All Pro Templates & AI Credits|Cloud Space & Multi-Device Sync", "gemini": "Gemini Pro / Ultra AI|2TB Google One Cloud|Google Flow / Veo AI & Family Share", "canva": "100M+ Pro Photos, Videos & Templates|Magic Studio AI & BG Remover|1TB Cloud & High-Res Export", "codex": "OpenAI ChatGPT / Codex API Quota|High Rate-Limit & Low Latency|Cursor, VS Code & Cline Ready", "claude": "Claude 3.5 / 3.7 Sonnet & Opus Pro|Extended Context Window|Coding & Agentic Workflows", "chatgpt": "Full Access to GPT-4o, o1/o3 & DALL-E 3|Advanced Data Analysis & Voice|Priority Speed", "autodesk": "AutoCAD, Revit, Maya, 3ds Max & Inventor|Official Cloud License|Windows & macOS", "spotify": "Ad-Free Music & Offline Downloads|Extreme Audio Quality|Full Warranty (FW)", "notion": "Unlimited Blocks & Uploads|Notion AI Assistant|Team Workspace", "linear": "Unlimited Issues, Cycles & Roadmaps|GitHub & Slack Integration|Full Analytics", "adobe": "Adobe Express Pro Templates & Fonts|Firefly Generative AI|Brand Kits", "gmail": "Full Gmail, Drive & YouTube Access|Clean IP & High Trust|Instant Delivery"}
 def _ps_dur(s, pt=True): return ("1 Mês + 11 Meses (BÔNUS)" if pt else "1 Month + 11 Months (GIFT)") if "office" in s else (("7 Dias" if pt else "7 Days") if "7d" in s or "7 days" in s else (("1 Mês (30 Dias)" if pt else "1 Month (30 Days)") if "1m" in s or "1 month" in s else (("3 Meses" if pt else "3 Months") if "3m" in s else (("6 Meses" if pt else "6 Months") if "6m" in s else (("2 Anos" if pt else "2 Years") if "2y" in s else ("12 Meses (1 Ano)" if pt else "12 Months (1 Year)"))))))
-def _ps_rich_desc(nm, pt=True): nml = str(nm or "").lower(); raw = next((v for k, v in PS_MAP.items() if k in nml), f"Full Access to {nm}|All Pro Features Unlocked|Official Digital Delivery"); inc = "\n\n".join(f"- {x}" for x in raw.split("|")); dur = _ps_dur(nml, pt); dev = ("Até 5 PCs Windows" if pt else "Up to 5 Windows PCs") if "office" in nml else ("PC / Mac / Mobile" if pt else "All Supported Devices (PC / Mac / Mobile)"); fmt = ("Chave de API" if pt else "API Key") if ("api" in nml or "codex" in nml) else ("Email : Senha" if pt else "Email : Password"); ttl = f"{nm} – {dur}"; return (f"{ttl}\n\nO que está incluso:\n{inc}\n\nDetalhes do Produto:\n- Duração da Assinatura: {dur}\n\n- Dispositivos Suportados: {dev}\n\n- Entrega: Envio Digital Imediato após o pagamento\n\nFormato de Entrega da Conta:\nApós a confirmação do pagamento, você receberá sua conta no seguinte formato:\n\n{fmt}" if pt else f"{ttl}\n\nWhat's Included:\n{inc}\n\nProduct Details:\n- Subscription Duration: {dur}\n\n- Supported Devices: {dev}\n\n- Delivery: Instant Digital Delivery after payment\n\nAccount Delivery:\nAfter your payment is confirmed, you will receive your account in the following format:\n\n{fmt}")
+def _ps_rich_desc(nm, pt=True):
+    raw = PS_MAP.get(str(nm or "").strip().lower(), "")
+    if raw:
+        try:
+            import sitecustomize as _sc; return _sc._tr_pt(raw)
+        except Exception:
+            return raw
+    return str(nm or "").strip()
 async def _cps_itm_rich(c, state=None): pt = glang() == "pt"; p = c.data.split(":"); gid = int(p[1]); src = p[2] if len(p) > 2 else "root"; t = next((x for x in await _dbg() if x[0] == gid), None); _ = (await state.update_data(csrf_item=t[1], item_name=t[1])) if (t and state) else None; dsc = _ps_rich_desc(t[1], pt); stk = _get_stk(t[1]); bcb = f"ps_grp:{src}" if src != "root" else "shop"; l_b = "Comprar com Saldo" if pt else "Buy with Balance"; l_px = "PIX Imediato" if pt else "Instant PIX"; l_pr = "Preço" if pt else "Price"; l_st = f"📦 <b>Em estoque:</b> {stk} chaves ({_stk_ball(stk)})" if pt else f"📦 <b>In stock:</b> {stk} keys ({_stk_ball(stk)})"; kb = KB(inline_keyboard=([[Btn(text="🔴 PRODUTO ESGOTADO ↗" if pt else "🔴 Out of stock ↗", callback_data=f"stk_out:{gid}", style="danger")]] if stk <= 0 else [[Btn(text=f"🛒 {l_b} — R$ {t[2]:.2f}", callback_data="buy_item", style="success")], [Btn(text=f"🔷 {l_px} — R$ {t[2]:.2f}", callback_data=f"pix_item:{t[1][:48]}", style="primary")]]) + [[Btn(text="« Voltar" if pt else "« Back", callback_data=bcb), Btn(text="🔄 Atualizar" if pt else "🔄 Refresh", callback_data=f"ps_itm:{gid}:{src}:1")]]); card = f"🛍️ <b>{html.escape(t[1])}</b>\n\n{html.escape(dsc)}\n\n💵 <b>{l_pr}:</b> R$ {t[2]:.2f}\n{l_st}"; await _safe(c.message.edit_text(card, reply_markup=kb)); await c.answer()
 def _hook_cards(): _ = [setattr(h, "callback", _cps_itm_rich) for m in (usr_m, pay_m) for h in m.router.callback_query.handlers if "itm" in getattr(h.callback, "__name__", "")]; pay_m.router.callback_query.register(_cps_itm_rich, F.data.startswith("ps_itm:")); pay_m.router.callback_query.handlers.insert(0, pay_m.router.callback_query.handlers.pop()); usr_m.router.callback_query.register(_cps_itm_rich, F.data.startswith("ps_itm:")); usr_m.router.callback_query.handlers.insert(0, usr_m.router.callback_query.handlers.pop()); print("[HOOK-CARDS-ACTIVE]", len(pay_m.router.callback_query.handlers), flush=True)
 async def _bg_supabase_sync():
@@ -1055,7 +1062,14 @@ async def _build_ps_shop_kb(grp_filter: str = "", uid: int | None = None) -> tup
 async def _pshop(call: CallbackQuery, state: FSMContext = None, *a, **kw): _ = (await state.clear()) if state else None; txt, kb = await _build_ps_shop_kb(uid=call.from_user.id); await _safe(call.message.edit_text(txt, reply_markup=kb)); await call.answer()
 @usr_m.router.callback_query(F.data == "rules")
 async def _prules(call: CallbackQuery, state: FSMContext = None, *a, **kw): pt = (cget(f"lang_{call.from_user.id}", "") or glang()) == "pt"; txt = RULES_PT if pt else RULES_EN; await call.message.edit_text(txt, reply_markup=KB(inline_keyboard=[[Btn(text=localize(f"btn{DOT}back"), callback_data="back_to_menu")]])); await call.answer()
-def _ps_rich_desc(nm, pt=True): import sitecustomize as sc; return sc._ps_rich_desc(nm, pt)
+def _ps_rich_desc(nm, pt=True):
+    raw = PS_MAP.get(str(nm or "").strip().lower(), "")
+    if raw:
+        try:
+            import sitecustomize as _sc; return _sc._tr_pt(raw)
+        except Exception:
+            return raw
+    return str(nm or "").strip()
 async def _cps_all(c): gf = c.data.split(":")[1] if (":" in c.data and not c.data.startswith("ps_refresh")) else ""; txt, kb = await _build_ps_shop_kb(gf, uid=c.from_user.id); await _safe(c.message.edit_text(txt, reply_markup=kb)); await c.answer()
 async def _cps_itm2(c, state=None):
     pt = (cget(f"lang_{c.from_user.id}", "") or glang()) == "pt"
