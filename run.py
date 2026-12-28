@@ -916,7 +916,7 @@ PT0[f"rules{DOT}not_set"] = RULES_PT; EN0[f"rules{DOT}not_set"] = RULES_EN; slan
 PS_STOCK = {}
 try:
     import sqlite3 as _sql
-    _c_stk = _sql.connect("runtime_cfg.db")
+    _c_stk = _sql.connect(os.getenv("RUNTIME_CFG_DB", "runtime_cfg.db"))
     for _k, _v in _c_stk.execute("SELECT k, v FROM kv WHERE k LIKE 'psstk_%'").fetchall():
         if _v and str(_v).isdigit():
             PS_STOCK[_k.replace("psstk_", "")] = int(_v)

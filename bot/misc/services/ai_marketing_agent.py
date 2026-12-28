@@ -61,7 +61,7 @@ POST_INTERVAL_SECONDS = marketing_interval_seconds()  # padrao 4h, env AI_MARKET
 
 def _get_last_post_time() -> float:
     try:
-        con = sqlite3.connect("runtime_cfg.db")
+        con = sqlite3.connect(os.getenv("RUNTIME_CFG_DB", "runtime_cfg.db"))
         row = con.execute("SELECT v FROM kv WHERE k = 'last_ai_mkt_post_time'").fetchone()
         con.close()
         return float(row[0]) if row and row[0] else 0.0
@@ -71,7 +71,7 @@ def _get_last_post_time() -> float:
 def _set_last_post_time():
     try:
         now = time.time()
-        con = sqlite3.connect("runtime_cfg.db")
+        con = sqlite3.connect(os.getenv("RUNTIME_CFG_DB", "runtime_cfg.db"))
         con.execute("INSERT OR REPLACE INTO kv (k, v) VALUES ('last_ai_mkt_post_time', ?)", (str(now),))
         con.commit()
         con.close()
@@ -103,7 +103,7 @@ def mark_products_announced(product_names: list[str]):
         return
     try:
         now = datetime.datetime.now().timestamp()
-        con = sqlite3.connect("runtime_cfg.db")
+        con = sqlite3.connect(os.getenv("RUNTIME_CFG_DB", "runtime_cfg.db"))
         cur = con.cursor()
         _init_rotator_db(cur)
         for name in product_names:
@@ -123,7 +123,7 @@ async def fetch_sample_products() -> dict[str, Any]:
     selected_names = []
     top_sold_prods = []
     try:
-        con = sqlite3.connect("runtime_cfg.db")
+        con = sqlite3.connect(os.getenv("RUNTIME_CFG_DB", "runtime_cfg.db"))
         cur = con.cursor()
         _init_rotator_db(cur)
         
@@ -322,7 +322,7 @@ async def generate_ai_copy(theme: str, insights: dict[str, Any], selected: list[
 
 def _get_site_url() -> str:
     try:
-        con = sqlite3.connect("runtime_cfg.db", timeout=10.0)
+        con = sqlite3.connect(os.getenv("RUNTIME_CFG_DB", "runtime_cfg.db"), timeout=10.0)
         row = con.execute("SELECT v FROM kv WHERE k = 'site_url'").fetchone()
         con.close()
         if row and row[0] and str(row[0]).startswith("http"):

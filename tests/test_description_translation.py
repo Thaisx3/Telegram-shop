@@ -151,3 +151,20 @@ def test_retry_cooldown():
     assert should_retry(None, 1000.0)
     assert not should_retry(1000.0, 1000.0 + 599)
     assert should_retry(1000.0, 1000.0 + 600)
+
+
+def test_desc_nao_rebaixa_sem_force():
+    from bot.misc.services.description_translation import should_replace_description
+    assert not should_replace_description("Traducao boa PT", "Fallback dicionario")
+    assert should_replace_description("Traducao boa PT", "Nova traducao Eden", force=True)
+    assert should_replace_description("", "Fallback item novo")
+    assert should_replace_description(None, "Fallback item novo")
+    assert not should_replace_description("Traducao boa PT", "")
+
+
+def test_runtime_cfg_db_path_env():
+    from bot.misc.services.description_translation import runtime_cfg_db_path
+    assert runtime_cfg_db_path({"RUNTIME_CFG_DB": "/app/data/runtime_cfg.db"}) == "/app/data/runtime_cfg.db"
+    assert runtime_cfg_db_path({}) == "runtime_cfg.db"
+    assert "RUNTIME_CFG_DB" in Path("fly.toml").read_text()
+    assert "/app/data/runtime_cfg.db" in Path("fly.toml").read_text()
