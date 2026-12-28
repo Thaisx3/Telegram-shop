@@ -73,3 +73,28 @@ def test_desc_signatures_accept_two_args():
     assert ns["_bk_mk_desc"]("Produto X")
     assert "Descrição" in ns["_tr_pt"]("Description: Private Account")
     assert "v65-desc-pt" in open("sitecustomize.py",encoding="utf-8").read()
+
+
+def test_restock_price_and_stock_format():
+    assert format_brl(0.35) == "R$ 0,35"
+    assert _m.restock_stock_phrase(1) == "1 un."
+    assert _m.restock_stock_phrase(50) == "50 un."
+    assert _m.restock_stock_phrase(6352) == "mais de 50 un."
+    assert _m.restock_stock_phrase(0) == ""
+
+
+def test_restock_only_from_zero():
+    assert _m.is_restock(0, 10)
+    assert not _m.is_restock(5, 6352)
+    assert not _m.is_restock(None, 10)
+    assert not _m.is_restock(0, 0)
+
+
+def test_restock_decision_cooldown_and_cap():
+    now = 1_000_000.0
+    assert _m.restock_decision(0, 10, None, now, 0) == (True, "ok")
+    assert _m.restock_decision(5, 10, None, now, 0) == (False, "nao_reposicao")
+    assert _m.restock_decision(0, 10, now - 3600, now, 0) == (False, "cooldown_item")
+    assert _m.restock_decision(0, 10, now - 6 * 3600, now, 0) == (True, "ok")
+    assert _m.restock_decision(0, 10, None, now, 3) == (False, "teto_global")
+    assert _m.restock_decision(0, 10, None, now, 2) == (True, "ok")

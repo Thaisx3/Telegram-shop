@@ -118,3 +118,51 @@ def seconds_until_window(now: datetime | None = None, start_h: int = 8, end_h: i
     if now.hour >= end_h:
         nxt += timedelta(days=1)
     return max(60, int((nxt - now).total_seconds()))
+
+
+RESTOCK_COOLDOWN_SECONDS = 6 * 3600
+RESTOCK_MAX_PER_HOUR = 3
+
+
+def restock_stock_phrase(stock) -> str:
+    """Estoque do aviso de reposicao, sem numero cru gigante."""
+    try:
+        n = int(stock)
+    except (TypeError, ValueError):
+        return ""
+    if n <= 0:
+        return ""
+    if n == 1:
+        return "1 un."
+    if n > 50:
+        return "mais de 50 un."
+    return f"{n} un."
+
+
+def is_restock(old_stock, new_stock) -> bool:
+    """Reposicao de verdade: saiu de 0 para positivo (aumento comum nao conta)."""
+    try:
+        old = int(old_stock)
+        new = int(new_stock)
+    except (TypeError, ValueError):
+        return False
+    return old == 0 and new > 0
+
+
+def restock_decision(old_stock, new_stock, last_post_ts, now, posts_last_hour):
+    """Decisao pura anti-flood: retorna (postar, motivo)."""
+    if not is_restock(old_stock, new_stock):
+        return False, "nao_reposicao"
+    try:
+        last = float(last_post_ts) if last_post_ts not in (None, "") else None
+    except (TypeError, ValueError):
+        last = None
+    if last is not None and (float(now) - last) < RESTOCK_COOLDOWN_SECONDS:
+        return False, "cooldown_item"
+    try:
+        recent = int(posts_last_hour or 0)
+    except (TypeError, ValueError):
+        recent = 0
+    if recent >= RESTOCK_MAX_PER_HOUR:
+        return False, "teto_global"
+    return True, "ok"
