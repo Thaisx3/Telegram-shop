@@ -1,40 +1,32 @@
 """Traducao real EN -> PT-BR das descricoes de produtos via Eden AI.
 
 Modulo testavel e sem efeitos colaterais na importacao: a chave vem so de
-EDENAI_API_KEY (ambiente), os modelos seguem a mesma ordem ja usada em
-ai_marketing_agent e toda traducao passa por validacao automatica antes de
-ser aceita. Se todos os modelos falharem ou forem rejeitados, quem chama
-decide o fallback (no sync, o dicionario _tr_pt, sem inventar nada).
+EDENAI_API_KEY (ambiente), os modelos sao exatamente os IDs provados do
+ai_marketing_agent (reutilizados dele quando possivel) e toda traducao
+passa por validacao automatica antes de ser aceita. Transporte: aiohttp,
+dependencia real do runtime. Falhas retornam motivo diagnosticavel
+(sem_chave/http_XXX/validacao/timeout/excecao:Tipo), sem chave nem texto.
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import os
 import re
 
 EDENAI_URL = "https://api.edenai.run/v3/chat/completions"
 
-# Mesma ordem de fallback ja usada no projeto (ai_marketing_agent).
+# IDs provados do ai_marketing_agent, na mesma ordem. A lista viva e
+# reutilizada de la em _models(); esta copia e o fallback se o import falhar.
 EDENAI_MODELS = [
-    "openai/gpt-5.5",
-    "openai/gpt-5.4",
-    "openai/gpt-5.4-mini",
-    "google/gemini-3.1-pro-preview",
-    "google/gemini-3-flash-preview",
-    "google/gemini-2.5-pro",
-    "google/gemini-2.5-flash",
-    "anthropic/claude-opus-4-8",
-    "anthropic/claude-opus-4-7",
-    "anthropic/claude-sonnet-4-6",
-    "anthropic/claude-haiku-4-5",
-    "xai/grok-4.3",
-    "xai/grok-4-1-fast-reasoning",
-    "xai/grok-4-1-fast-non-reasoning",
-    "deepseek/deepseek-v4-pro",
-    "deepseek/deepseek-v4-flash",
-    "meta-llama/llama-4-maverick",
-    "meta-llama/llama-4-scout",
+    "ovhcloud/Olala-v1.0-mini-7A1B",
+    "cloudflare/@cf/mistral/mistral-7b-instruct-v0.2-lora",
+    "together_ai/Prism-ML/Ternary-Bonsai-27B",
+    "google/gemma-4-26b-a4b-it",
+    "google/gemma-4-31b-it",
 ]
+
+RETRY_COOLDOWN_SECONDS = 600
 
 _URL_RE = re.compile(r"https?://[^\s<>\"']+|www\.[^\s<>\"']+")
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
@@ -58,10 +50,27 @@ SYSTEM_PROMPT = (
 )
 
 
+def _models() -> list[str]:
+    try:
+        from bot.misc.services.ai_marketing_agent import EDENAI_MODELS as live
+
+        models = [str(m) for m in live if m]
+        return models or list(EDENAI_MODELS)
+    except Exception:
+        return list(EDENAI_MODELS)
+
+
 def cache_key(text: str) -> str:
     """Chave estavel do cache persistente por hash do texto-fonte."""
     digest = hashlib.md5((text or "").strip().encode("utf-8", "ignore")).hexdigest()
     return f"psdescpt_{digest}"
+
+
+def should_retry(last_attempt, now: float, cooldown: float = RETRY_COOLDOWN_SECONDS) -> bool:
+    """True se nunca tentou ou se o cooldown (padrao 10min) ja passou."""
+    if last_attempt is None:
+        return True
+    return (now - float(last_attempt)) >= cooldown
 
 
 def _tokens(pattern: re.Pattern, text: str) -> list[str]:
@@ -76,16 +85,14 @@ def validate_translation(source: str, translated: str) -> bool:
         return False
     if _REASONING_RE.search(out) or "E-E-mail" in out or "E-E-Mail" in out:
         return False
-    # Comprimento saneado: traducao fiel nao some nem explode.
     if len(out) < max(10, len(src) * 0.35) or len(out) > len(src) * 3 + 200:
         return False
     for pattern in (_URL_RE, _EMAIL_RE, _HANDLE_RE):
         for token in _tokens(pattern, src):
             if token not in out:
                 return False
-    src_numbers = _tokens(_NUMBER_RE, src)
     out_numbers = _tokens(_NUMBER_RE, out)
-    for number in src_numbers:
+    for number in _tokens(_NUMBER_RE, src):
         if number not in out_numbers:
             return False
     return True
@@ -105,46 +112,62 @@ def _extract_content(payload: dict) -> str:
         return ""
 
 
-async def translate_description(
+async def _aiohttp_post(url: str, headers: dict, body: dict, timeout: float):
+    import aiohttp
+
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=timeout)) as session:
+        async with session.post(url, json=body, headers=headers) as resp:
+            if resp.status != 200:
+                return resp.status, {}
+            return resp.status, await resp.json(content_type=None)
+
+
+async def translate_description_detailed(
     text: str,
     *,
     api_key: str | None = None,
     models: list[str] | None = None,
     post=None,
     timeout: float = 60.0,
-) -> str | None:
-    """Traduz via Eden AI com fallback de modelos; None se tudo falhar.
+) -> tuple[str | None, str, str]:
+    """Retorna (traducao|None, motivo, modelo). Motivo '' em caso de sucesso.
 
-    `post` e injetavel para testes: async (url, headers, json) -> payload dict.
-    Sem `post`, usa httpx (import tardio, sem custo na importacao do modulo).
+    `post` injetavel p/ testes: async (url, headers, body) -> payload dict
+    ou (status, payload). Sem `post`, usa aiohttp.
     """
     src = (text or "").strip()
     if not src:
-        return None
+        return None, "validacao", ""
     key = api_key if api_key is not None else os.getenv("EDENAI_API_KEY", "")
     if not key:
-        return None
+        return None, "sem_chave", ""
     headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
-    for model in models or EDENAI_MODELS:
-        body = {
-            "model": model,
-            "messages": build_messages(src),
-            "temperature": 0,
-        }
+    reason, last_model = "validacao", ""
+    for model in models or _models():
+        last_model = model
+        body = {"model": model, "messages": build_messages(src), "temperature": 0}
         try:
             if post is not None:
-                payload = await post(EDENAI_URL, headers, body)
+                result = await post(EDENAI_URL, headers, body)
             else:
-                import httpx
-
-                async with httpx.AsyncClient(timeout=timeout) as client:
-                    resp = await client.post(EDENAI_URL, headers=headers, json=body)
-                    if resp.status_code != 200:
-                        continue
-                    payload = resp.json()
-        except Exception:
+                result = await _aiohttp_post(EDENAI_URL, headers, body, timeout)
+        except (asyncio.TimeoutError, TimeoutError):
+            reason = "timeout"
+            continue
+        except Exception as exc:
+            reason = f"excecao:{type(exc).__name__}"
+            continue
+        status, payload = result if isinstance(result, tuple) else (200, result)
+        if status != 200:
+            reason = f"http_{status}"
             continue
         translated = _extract_content(payload if isinstance(payload, dict) else {})
         if validate_translation(src, translated):
-            return translated
-    return None
+            return translated, "", model
+        reason = "validacao"
+    return None, reason, last_model
+
+
+async def translate_description(text: str, **kwargs) -> str | None:
+    translated, _reason, _model = await translate_description_detailed(text, **kwargs)
+    return translated
