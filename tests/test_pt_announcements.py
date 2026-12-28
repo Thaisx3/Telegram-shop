@@ -39,9 +39,9 @@ def _load_tr_pt():
     src=open("sitecustomize.py",encoding="utf-8").read(); tree=ast.parse(src); keep=[]
     for n in tree.body:
         if isinstance(n,ast.Assign) and any(getattr(t,"id","")=="_TR_PAIRS" for t in n.targets): keep.append(n)
-        if isinstance(n,ast.Expr) and isinstance(n.value,ast.Call) and getattr(n.value.func,"attr","")=="extend": keep.append(n)
+        if isinstance(n,ast.Expr) and isinstance(n.value,ast.Call) and getattr(n.value.func,"attr","")in ("extend","update") and getattr(n.value.func.value,"id","") in ("_TR_PAIRS","_PS_META"): keep.append(n)
         if isinstance(n,ast.FunctionDef) and n.name=="_tr_pt": keep.append(n)
-    ns={}; exec(compile(ast.Module(body=keep,type_ignores=[]),"sitecustomize.py","exec"),ns); return ns["_tr_pt"]
+    ns={"json":__import__("json"),"zlib":__import__("zlib"),"base64":__import__("base64"),"_PS_META":{},"_EXACT_59_PT":{}}; exec(compile(ast.Module(body=keep,type_ignores=[]),"sitecustomize.py","exec"),ns); return ns["_tr_pt"]
 def test_translation_preserves_numbers_urls():
     tr=_load_tr_pt()
     out=tr("Description: Private Account, Full Access, 10 Devices, 100K Credits. Password: abc123. How to use: https://example.com/login?x=1")
@@ -53,3 +53,23 @@ def test_translation_terms():
     out=tr("Product Features: Subscription, Lifetime License, Warranty, Replacement, Refund, Format, Duration")
     for pt in ["Características do produto","Assinatura","Licença vitalícia","Garantia","Substituição","Reembolso","Formato","Duração"]:
         assert pt in out, out
+
+def _load_desc_funcs():
+    src=open("sitecustomize.py",encoding="utf-8").read(); tree=ast.parse(src); keep=[]
+    for n in tree.body:
+        if isinstance(n,ast.Assign) and any(getattr(t,"id","") in ("_TR_PAIRS","_EXACT_59_B64","_EXACT_59","_PS_META_B64","_PS_META","_PS_DESC_SIG") for t in n.targets): keep.append(n)
+        if isinstance(n,ast.Expr) and isinstance(n.value,ast.Call) and getattr(n.value.func,"attr","")in ("extend","update") and getattr(n.value.func.value,"id","") in ("_TR_PAIRS","_PS_META"): keep.append(n)
+        if isinstance(n,ast.FunctionDef) and n.name in ("_tr_pt","_bk_exact_desc","_bk_mk_desc","_ps_rich_desc"): keep.append(n)
+    ns={"json":__import__("json"),"zlib":__import__("zlib"),"base64":__import__("base64"),"_PS_META":{},"_EXACT_59_PT":{}}; exec(compile(ast.Module(body=keep,type_ignores=[]),"sitecustomize.py","exec"),ns); return ns
+
+def test_desc_signatures_accept_two_args():
+    # Regressao pos-deploy PR #9: chamadas reais com 2 args nao podem dar TypeError
+    ns=_load_desc_funcs()
+    assert ns["_ps_rich_desc"]("Produto X", True)
+    assert ns["_ps_rich_desc"]("Produto X", True, 5)
+    assert ns["_ps_rich_desc"]("Produto X")
+    assert isinstance(ns["_bk_exact_desc"]("Produto X", True), str)
+    assert isinstance(ns["_bk_exact_desc"]("Produto X"), str)
+    assert ns["_bk_mk_desc"]("Produto X")
+    assert "Descrição" in ns["_tr_pt"]("Description: Private Account")
+    assert "v63-desc-pt" in open("sitecustomize.py",encoding="utf-8").read()
