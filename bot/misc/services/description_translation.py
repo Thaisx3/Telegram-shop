@@ -171,3 +171,17 @@ async def translate_description_detailed(
 async def translate_description(text: str, **kwargs) -> str | None:
     translated, _reason, _model = await translate_description_detailed(text, **kwargs)
     return translated
+
+
+def should_replace_description(existing, new, force=False):
+    new_s = str(new or "").strip()
+    if not new_s:
+        return False
+    existing_s = str(existing or "").strip()
+    return bool(force or not existing_s or existing_s == new_s)
+
+
+def runtime_cfg_db_path(env=None):
+    import os
+    source = os.environ if env is None else env
+    return source.get("RUNTIME_CFG_DB") or "runtime_cfg.db"

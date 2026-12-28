@@ -23,7 +23,7 @@ POSTS_SCHEDULE = {
 
 def _is_slot_sent(slot_key: str) -> bool:
     try:
-        con = sqlite3.connect("runtime_cfg.db")
+        con = sqlite3.connect(os.getenv("RUNTIME_CFG_DB", "runtime_cfg.db"))
         cur = con.cursor()
         cur.execute("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)")
         row = cur.execute("SELECT v FROM kv WHERE k = ?", (f"mkt_sent_{slot_key}",)).fetchone()
@@ -34,7 +34,7 @@ def _is_slot_sent(slot_key: str) -> bool:
 
 def _mark_slot_sent(slot_key: str):
     try:
-        con = sqlite3.connect("runtime_cfg.db")
+        con = sqlite3.connect(os.getenv("RUNTIME_CFG_DB", "runtime_cfg.db"))
         con.execute("INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)", (f"mkt_sent_{slot_key}", datetime.datetime.now().isoformat()))
         con.commit()
         con.close()
