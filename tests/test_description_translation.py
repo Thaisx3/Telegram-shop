@@ -131,7 +131,7 @@ def test_failure_reasons():
     out, reason, _ = asyncio.run(
         translate_description_detailed(SRC, api_key="test", models=["m1"], post=bad_post)
     )
-    assert (out, reason) == (None, "validacao")
+    assert out is None and reason.startswith("validacao:")
 
     async def timeout_post(url, headers, body):
         raise asyncio.TimeoutError()
@@ -168,3 +168,22 @@ def test_runtime_cfg_db_path_env():
     assert runtime_cfg_db_path({}) == "runtime_cfg.db"
     assert "RUNTIME_CFG_DB" in Path("fly.toml").read_text()
     assert "/app/data/runtime_cfg.db" in Path("fly.toml").read_text()
+
+
+def test_validador_numeros_normalizados():
+    from bot.misc.services.description_translation import validate_translation, validate_translation_detailed
+    assert validate_translation("1,000 credits, 300K tokens, 50M limit, 50% off, 2day access", "1000 creditos, 300000 tokens, 50000000 limite, 50 por cento, 2 dias")
+    assert validate_translation("1.000 credits and 1,5 hours", "1,000 creditos e 1.5 horas")
+    assert not validate_translation("300K tokens https://example.com/setup", "300000 tokens")
+    assert validate_translation_detailed("300K tokens", "sem numero") == (False, "numero")
+    assert validate_translation_detailed("see https://example.com/setup", "veja") == (False, "url")
+
+
+def test_prompt_reforcado_lista_tokens():
+    from bot.misc.services.description_translation import build_messages, required_tokens
+    src = "API CODEX-50M setup https://example.com/setup 300K @suporte"
+    assert "CODEX-50M" in required_tokens(src)
+    normal = build_messages(src)[1]["content"]
+    reforcado = build_messages(src, reinforced=True)[1]["content"]
+    assert "Tokens que devem aparecer literalmente" not in normal
+    assert "CODEX-50M" in reforcado and "https://example.com/setup" in reforcado and "300K" in reforcado

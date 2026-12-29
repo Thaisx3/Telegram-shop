@@ -72,7 +72,7 @@ def test_desc_signatures_accept_two_args():
     assert isinstance(ns["_bk_exact_desc"]("Produto X"), str)
     assert ns["_bk_mk_desc"]("Produto X")
     assert "Descrição" in ns["_tr_pt"]("Description: Private Account")
-    assert "v65-desc-pt" in open("sitecustomize.py",encoding="utf-8").read()
+    assert "v66-desc-pt" in open("sitecustomize.py",encoding="utf-8").read()
 
 
 def test_restock_price_and_stock_format():
