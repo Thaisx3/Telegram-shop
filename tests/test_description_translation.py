@@ -187,3 +187,23 @@ def test_prompt_reforcado_lista_tokens():
     reforcado = build_messages(src, reinforced=True)[1]["content"]
     assert "Tokens que devem aparecer literalmente" not in normal
     assert "CODEX-50M" in reforcado and "https://example.com/setup" in reforcado and "300K" in reforcado
+
+
+def test_curadas_api_exatas_sem_en():
+    import ast
+    tree = ast.parse(Path("sitecustomize.py").read_text(encoding="utf-8"))
+    ns = {"_EXACT_59_PT": {}}
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name == "_bk_curada_api":
+            exec(compile(ast.Module([node], []), "sitecustomize.py", "exec"), ns)
+        elif isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") in ("_MODELOS_CODEX", "_DOC_CODEX", "_DOC_CLAUDE"):
+            exec(compile(ast.Module([node], []), "sitecustomize.py", "exec"), ns)
+        elif isinstance(node, ast.Expr) and "api codex-50m" in ast.dump(node):
+            exec(compile(ast.Module([node], []), "sitecustomize.py", "exec"), ns)
+    nomes = ["API CODEX-50M Token-2Day", "API CODEX - 100M Token - 3day", "API CLAUDE -10M Token- 1Day", "API CLAUDE - 500M Token - 6day"]
+    for nome in nomes:
+        desc = ns["_EXACT_59_PT"][nome.lower()]
+        for frase_en in ("Genuine", "Validity", "Quick Setup", "Step 1"):
+            assert frase_en not in desc
+        assert "https://miraiapi.com/usage/#redeem" in desc
+    assert "Validade: 2 dias" in ns["_EXACT_59_PT"]["api codex - 100m token - 3day"]
