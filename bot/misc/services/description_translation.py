@@ -91,17 +91,17 @@ def validate_translation(source: str, translated: str) -> bool:
         for token in _tokens(pattern, src):
             if token not in out:
                 return False
-    out_numbers = _tokens(_NUMBER_RE, out)
-    for number in _tokens(_NUMBER_RE, src):
+    out_numbers = normalized_numbers(out)
+    for number in normalized_numbers(src):
         if number not in out_numbers:
             return False
     return True
 
 
-def build_messages(text: str) -> list[dict]:
+def build_messages(text: str, reinforced: bool = False) -> list[dict]:
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": text},
+        {"role": "user", "content": text + ((chr(10) + chr(10) + "Tokens que devem aparecer literalmente na traducao: " + ", ".join(required_tokens(text))) if reinforced else "")},
     ]
 
 
@@ -143,9 +143,10 @@ async def translate_description_detailed(
         return None, "sem_chave", ""
     headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
     reason, last_model = "validacao", ""
+    reinforced = False
     for model in models or _models():
         last_model = model
-        body = {"model": model, "messages": build_messages(src), "temperature": 0}
+        body = {"model": model, "messages": build_messages(src, reinforced=reinforced), "temperature": 0}
         try:
             if post is not None:
                 result = await post(EDENAI_URL, headers, body)
@@ -162,9 +163,11 @@ async def translate_description_detailed(
             reason = f"http_{status}"
             continue
         translated = _extract_content(payload if isinstance(payload, dict) else {})
-        if validate_translation(src, translated):
+        ok, detail = validate_translation_detailed(src, translated)
+        if ok:
             return translated, "", model
-        reason = "validacao"
+        reason = f"validacao:{detail}"
+        reinforced = True
     return None, reason, last_model
 
 
@@ -185,3 +188,57 @@ def runtime_cfg_db_path(env=None):
     import os
     source = os.environ if env is None else env
     return source.get("RUNTIME_CFG_DB") or "runtime_cfg.db"
+
+
+_NUMBER_TOKEN_RE = re.compile(r"\d+(?:[.,]\d+)*(?:\s?[KMBkmb]\b)?%?")
+_MODEL_TOKEN_RE = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[-/][A-Za-z0-9]+)+")
+
+
+def _canonical_number(token: str) -> str:
+    raw = str(token or "").strip().replace(" ", "").rstrip("%")
+    mult = 1
+    if raw and raw[-1] in "KMBkmb":
+        mult = {"k": 1000, "m": 1000000, "b": 1000000000}[raw[-1].lower()]
+        raw = raw[:-1]
+    if re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", raw):
+        value = float(re.sub(r"[.,]", "", raw))
+    elif "." in raw and "," in raw:
+        value = float(raw.replace(".", "").replace(",", "."))
+    else:
+        value = float(raw.replace(",", "."))
+    value *= mult
+    return str(int(value)) if value == int(value) else str(value)
+
+
+def normalized_numbers(text: str) -> list[str]:
+    return [_canonical_number(t) for t in _NUMBER_TOKEN_RE.findall(text or "")]
+
+
+def required_tokens(source: str) -> list[str]:
+    src = source or ""
+    found = _URL_RE.findall(src) + _EMAIL_RE.findall(src) + _HANDLE_RE.findall(src) + _MODEL_TOKEN_RE.findall(src) + _NUMBER_TOKEN_RE.findall(src)
+    seen = []
+    for token in found:
+        if token not in seen:
+            seen.append(token)
+    return seen
+
+
+def validate_translation_detailed(source: str, translated: str) -> tuple[bool, str]:
+    src = (source or "").strip()
+    out = (translated or "").strip()
+    if not out:
+        return False, "vazio"
+    if len(out) > max(4000, len(src) * 3 + 500):
+        return False, "tamanho"
+    if _REASONING_RE.search(out):
+        return False, "raciocinio"
+    if "E-E-mail" in out or "E-Email" in out:
+        return False, "e-email"
+    for regex, label in ((_URL_RE, "url"), (_EMAIL_RE, "email"), (_HANDLE_RE, "handle")):
+        if any(t not in out for t in regex.findall(src)):
+            return False, label
+    out_numbers = normalized_numbers(out)
+    if any(n not in out_numbers for n in normalized_numbers(src)):
+        return False, "numero"
+    return True, "ok"
